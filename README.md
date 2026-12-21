@@ -1,59 +1,68 @@
 # Website Undangan Pernikahan — Ibad & Afita
 
-Website undangan pernikahan digital untuk **M. Khoirul Ibad, S.Kom.** & **Afita Budya Ningrum** (Kabupaten Bojonegoro), dibangun dengan Next.js 16 (App Router), TypeScript strict, Tailwind CSS v4, `motion/react`, `lucide-react`, `zod`, serta backend RSVP berbasis Google Sheets + Google Apps Script tanpa Supabase/Prisma/Firebase.
+Website undangan pernikahan digital untuk **M. Khoirul Ibad, S.Kom.** & **Afita Budya Ningrum** (Kabupaten Bojonegoro), dibangun dengan Next.js 16 (App Router), TypeScript strict, Tailwind CSS v4, `motion/react`, `lucide-react`, dan `zod`.
+
+Dilengkapi **Dashboard Admin (`/admin`)** terhubung ke **Supabase** (tanpa dependency tambahan) sehingga nama mempelai, orang tua, tanggal, lokasi acara, link Maps, kutipan, kisah cinta, rekening kado, serta RSVP dan link tamu dapat diubah langsung dari browser dan langsung aktif saat live di Vercel.
 
 ---
 
-## 1. Menyesuaikan Data Acara Sebelum Rilis
+## 1. Setup Supabase (Penyimpanan Permanen untuk `/admin` & RSVP)
 
-Seluruh teks, jadwal, alamat, cerita, galeri, rekening, dan QRIS terpusat di:
-- `src/config/wedding.ts` — cari seluruh komentar `// TODO: ganti sebelum rilis` lalu perbarui dengan data asli.
-- `public/images/` — ganti file placeholder `.svg` dengan foto asli (`.jpg`/`.webp`) dan sesuaikan path-nya di `src/config/wedding.ts`.
-- `public/audio/music.mp3` — tambahkan file musik latar MP3 Anda di path tersebut (jika belum ada, situs tetap berjalan aman tanpa error).
+1. Buat proyek gratis di [Supabase](https://supabase.com).
+2. Buka **SQL Editor → New Query**, salin seluruh isi file `supabase/schema.sql`, lalu klik **Run**.
+   - Ini membuat tabel `wedding_settings` (data dari `/admin`) dan `rsvp_entries` (RSVP & buku tamu) dengan Row Level Security (RLS) aktif.
+3. Buka **Project Settings → API** dan salin:
+   - **Project URL** → isi ke `SUPABASE_URL`
+   - **service_role secret key** → isi ke `SUPABASE_SERVICE_ROLE_KEY`
 
----
-
-## 2. Setup Google Sheets & Google Apps Script (RSVP & Buku Tamu)
-
-1. Buat spreadsheet baru di [Google Sheets](https://sheets.google.com).
-2. Buka menu **Extensions → Apps Script**.
-3. Hapus kode bawaan, lalu salin seluruh isi file `apps-script/Code.gs` ke editor `Code.gs` dan simpan.
-4. Buka **Project Settings** (ikon gerigi di sisi kiri) → bagian **Script Properties** → klik **Add script property**:
-   - **Property**: `API_SECRET`
-   - **Value**: buat string acak panjang (misalnya hasil password generator). Simpan nilai ini karena harus sama dengan `APPS_SCRIPT_SECRET`.
-5. Klik **Deploy → New deployment**:
-   - **Select type**: `Web app`
-   - **Execute as**: `Me`
-   - **Who has access**: `Anyone`
-6. Klik **Deploy**, berikan izin akses saat diminta Google, lalu salin **Web app URL** (`https://script.google.com/macros/s/.../exec`).
-
-> Catatan: Setiap kali mengubah `Code.gs`, buat versi deployment baru (**Deploy → Manage deployments → Edit → New version**) agar perubahan aktif.
+> **Penting:** Jangan pernah memakai prefix `NEXT_PUBLIC_` untuk `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_PIN`, atau `GENERATOR_PIN`. Seluruh akses Supabase diproses aman di server Next.js.
 
 ---
 
-## 3. Konfigurasi Environment Lokal (`.env.local`)
+## 2. Konfigurasi Environment Lokal (`.env.local`)
 
 Salin `.env.example` menjadi `.env.local`:
 
-```bash
-cp .env.example .env.local
+```powershell
+Copy-Item .env.example .env.local
 ```
 
 Isi variabel di `.env.local`:
 
 ```env
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
-APPS_SCRIPT_URL=
-APPS_SCRIPT_SECRET=
+SUPABASE_URL=https://xxxx.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi...
+ADMIN_PIN=123456
 GENERATOR_PIN=123456
 ```
 
-- Jika `APPS_SCRIPT_URL` dibiarkan kosong saat pengembangan lokal, `/api/rsvp` otomatis memakai **in-memory mock store** sehingga form RSVP & buku tamu tetap bisa diuji tanpa error.
-- Jangan pernah menambahkan prefix `NEXT_PUBLIC_` pada `APPS_SCRIPT_URL`, `APPS_SCRIPT_SECRET`, atau `GENERATOR_PIN`.
+- Jika `SUPABASE_URL` & `SUPABASE_SERVICE_ROLE_KEY` belum diisi saat uji lokal, sistem otomatis memakai **mode mock in-memory** sehingga `/admin` dan RSVP tetap bisa dicoba tanpa error.
+- Opsi Google Sheets (`apps-script/Code.gs`, `APPS_SCRIPT_URL`, `APPS_SCRIPT_SECRET`) juga tetap didukung untuk RSVP jika `SUPABASE_URL` dikosongkan.
 
 ---
 
-## 4. Menjalankan & Menguji Secara Lokal
+## 3. Menggunakan Panel Admin (`/admin`)
+
+1. Buka `http://localhost:3000/admin` (atau `https://wedding.khoirulibad.web.id/admin` di produksi).
+2. Masuk dengan `ADMIN_PIN` (otomatis fallback ke `GENERATOR_PIN` jika `ADMIN_PIN` tidak diisi).
+3. Menu yang tersedia:
+   - **Mempelai & Umum**: ubah judul situs, monogram, kota, data lengkap mempelai pria & wanita, nama orang tua, foto, kutipan pembuka, audio, dan footer.
+   - **Tanggal & Acara**: ubah tanggal countdown (otomatis memformat hari/tanggal Indonesia), jadwal & alamat Akad/Resepsi, serta link Google Maps.
+   - **Kisah Cinta**: tambah, edit, atau hapus momen pada timeline.
+   - **Amplop & Kado**: tambah/edit/hapus rekening bank, atur QRIS, dan ubah alamat pengiriman kado fisik.
+   - **RSVP**: lihat statistik kehadiran, cari/filter ucapan, dan hapus ucapan yang tidak diinginkan.
+   - **Link Tamu**: buat link personal `?to=Nama+Tamu` & kirim langsung lewat WhatsApp.
+4. Klik **Simpan Perubahan** — halaman undangan (`/`) dan gambar pratinjau WhatsApp (`/opengraph-image`) akan langsung diperbarui.
+
+---
+
+## 4. Aset Lokal Default & Pengujian
+
+- Konfigurasi bawaan/default ada di `src/config/wedding.ts`.
+- Foto placeholder lokal berada di `public/images/` dan musik latar di `public/audio/music.mp3` (atau bisa diganti dengan URL gambar HTTPS / Supabase Storage langsung dari `/admin`).
+
+Jalankan secara lokal:
 
 ```bash
 npm install
@@ -62,28 +71,19 @@ npm run dev
 
 Uji di browser:
 - Undangan personal: `http://localhost:3000/?to=Budi+Santoso`
-- Undangan default (tanpa nama): `http://localhost:3000/`
-- Generator link tamu (dilindungi `GENERATOR_PIN`): `http://localhost:3000/generator`
+- Dashboard Admin: `http://localhost:3000/admin`
+- Generator Link Tamu: `http://localhost:3000/generator`
 - Preview Open Graph: `http://localhost:3000/opengraph-image`
-
-Verifikasi kualitas sebelum deploy:
-
-```bash
-npx tsc --noEmit
-npm run lint
-npm run build
-```
 
 ---
 
 ## 5. Deploy ke Vercel
 
-1. Push repositori ini ke GitHub/GitLab/Bitbucket.
-2. Buka [Vercel](https://vercel.com), klik **Add New → Project**, lalu pilih repositori ini.
-3. Pada bagian **Environment Variables**, tambahkan:
+1. Push repositori ke GitHub/GitLab/Bitbucket dan import proyek di [Vercel](https://vercel.com).
+2. Tambahkan **Environment Variables** di Vercel:
    - `NEXT_PUBLIC_SITE_URL` = `https://wedding.khoirulibad.web.id`
-   - `APPS_SCRIPT_URL` = *(Web app URL dari Google Apps Script)*
-   - `APPS_SCRIPT_SECRET` = *(sama dengan `API_SECRET` di Script Properties)*
-   - `GENERATOR_PIN` = *(PIN rahasia pilihan mempelai)*
-4. Klik **Deploy**.
-5. Setelah live, tambahkan custom domain `wedding.khoirulibad.web.id` di **Project Settings → Domains** dan arahkan DNS CNAME/A sesuai instruksi Vercel.
+   - `SUPABASE_URL` = *(Project URL dari Supabase)*
+   - `SUPABASE_SERVICE_ROLE_KEY` = *(service_role key dari Supabase)*
+   - `ADMIN_PIN` = *(PIN rahasia admin)*
+   - `GENERATOR_PIN` = *(PIN generator, boleh sama dengan `ADMIN_PIN`)*
+3. Klik **Deploy**, lalu tambahkan custom domain `wedding.khoirulibad.web.id` di **Project Settings → Domains**.
