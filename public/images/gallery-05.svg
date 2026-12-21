@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200" viewBox="0 0 900 1200" role="img" aria-label="Galeri 05">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#EFEAE1"/>
+      <stop offset="100%" stop-color="#E0D8CA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="38%" r="55%">
+      <stop offset="0%" stop-color="#FFFDF9" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#E0D8CA" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="900" height="1200" fill="url(#bg)"/>
+  <rect width="900" height="1200" fill="url(#glow)"/>
+  <rect x="54" y="54" width="792" height="1092" fill="none" stroke="#5C6450" stroke-opacity="0.28" stroke-width="1.5"/>
+  <path d="M 198 972 L 198 480 A 252 252 0 0 1 702 480 L 702 972 Z" fill="#FAF8F5" fill-opacity="0.42" stroke="#5C6450" stroke-opacity="0.32" stroke-width="1.25"/>
+  <line x1="402" y1="514" x2="498" y2="514" stroke="#5C6450" stroke-opacity="0.4" stroke-width="1"/>
+  <text x="450" y="588" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="77" letter-spacing="4" fill="#26231F" fill-opacity="0.82">05</text>
+  <text x="450" y="636" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="20" letter-spacing="4" fill="#6B655D">GALERI 05</text>
+  <text x="450" y="668" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="22" fill="#6B655D" fill-opacity="0.9">Placeholder foto pra-pernikahan</text>
+  <line x1="402" y1="702" x2="498" y2="702" stroke="#5C6450" stroke-opacity="0.4" stroke-width="1"/>
+</svg>

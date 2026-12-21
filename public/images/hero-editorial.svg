@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1400" viewBox="0 0 1200 1400" role="img" aria-label="Potret Mempelai">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#EFEAE1"/>
+      <stop offset="100%" stop-color="#DFD7C9"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="38%" r="55%">
+      <stop offset="0%" stop-color="#FFFDF9" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#DFD7C9" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="1400" fill="url(#bg)"/>
+  <rect width="1200" height="1400" fill="url(#glow)"/>
+  <rect x="72" y="72" width="1056" height="1256" fill="none" stroke="#5C6450" stroke-opacity="0.28" stroke-width="1.5"/>
+  <path d="M 264 1134 L 264 602 A 336 336 0 0 1 936 602 L 936 1134 Z" fill="#FAF8F5" fill-opacity="0.42" stroke="#5C6450" stroke-opacity="0.32" stroke-width="1.25"/>
+  <line x1="552" y1="614" x2="648" y2="614" stroke="#5C6450" stroke-opacity="0.4" stroke-width="1"/>
+  <text x="600" y="688" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="102" letter-spacing="4" fill="#26231F" fill-opacity="0.82">I & A</text>
+  <text x="600" y="736" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="26" letter-spacing="4" fill="#6B655D">POTRET MEMPELAI</text>
+  <text x="600" y="768" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="29" fill="#6B655D" fill-opacity="0.9">Kabupaten Bojonegoro</text>
+  <line x1="552" y1="802" x2="648" y2="802" stroke="#5C6450" stroke-opacity="0.4" stroke-width="1"/>
+</svg>
