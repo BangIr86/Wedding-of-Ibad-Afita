@@ -163,7 +163,7 @@ export const WEDDING_CONFIG: WeddingConfig = {
     coupleShortName: "Ibad & Afita",
     title: "Undangan Pernikahan Ibad & Afita",
     description:
-      "Dengan penuh rasa syukur, kami mengundang Bapak/Ibu/Saudara/i untuk hadir dan memberikan doa restu pada hari bahagia pernikahan M. Khoirul Ibad, S.Kom. & Afita Budya Ningrum di Kabupaten Bojonegoro.",
+      "Dengan penuh rasa syukur, kami mengundang Bapak/Ibu/Saudara/i untuk hadir dan memberikan doa restu pada hari bahagia pernikahan M. Khoirul Ibad, S.Kom. & Afita Budya Ningrum, S.Kep., Ns. di Kabupaten Bojonegoro.",
     city: "Kabupaten Bojonegoro",
     defaultGuestName: "Tamu Undangan",
     // TODO: ganti sebelum rilis — letakkan file MP3 Anda di public/audio/music.mp3
@@ -172,11 +172,11 @@ export const WEDDING_CONFIG: WeddingConfig = {
   },
 
   date: {
-    // TODO: ganti sebelum rilis — sesuaikan tanggal & waktu utama acara (format ISO +07:00 WIB)
-    primaryIso: "2027-06-20T08:00:00+07:00",
-    displayDay: "Minggu",
-    displayDate: "20 Juni 2027",
-    displayShort: "20 . 06 . 2027",
+    // TODO: ganti sebelum rilis — sesuaikan jam acara jika diperlukan (format ISO +07:00 WIB)
+    primaryIso: "2027-03-24T08:00:00+07:00",
+    displayDay: "Rabu",
+    displayDate: "24 Maret 2027",
+    displayShort: "24 . 03 . 2027",
     locationShort: "Kabupaten Bojonegoro, Jawa Timur",
   },
 
@@ -197,7 +197,7 @@ export const WEDDING_CONFIG: WeddingConfig = {
     // TODO: ganti sebelum rilis — ganti dengan foto utama mempelai di public/images/
     imageSrc: "/images/hero-editorial.svg",
     imageAlt: "Momen kebersamaan Ibad dan Afita",
-    caption: "Kabupaten Bojonegoro — Juni 2027",
+    caption: "Kabupaten Bojonegoro — Maret 2027",
   },
 
   quote: {
@@ -215,9 +215,8 @@ export const WEDDING_CONFIG: WeddingConfig = {
       fullName: "M. Khoirul Ibad, S.Kom.",
       nickname: "Ibad",
       roleLabel: "Mempelai Pria",
-      // TODO: ganti sebelum rilis — sesuaikan urutan anak dan nama kedua orang tua mempelai pria
       childOrder: "Putra dari",
-      parentsText: "Bapak H. Ahmad Fauzi & Ibu Hj. Siti Aminah",
+      parentsText: "Bapak Munari & Ibu Masyrofah",
       origin: "Kabupaten Bojonegoro",
       // TODO: ganti sebelum rilis — ganti dengan foto mempelai pria di public/images/
       photo: "/images/groom-portrait.svg",
@@ -227,16 +226,15 @@ export const WEDDING_CONFIG: WeddingConfig = {
       instagramUrl: "https://instagram.com/khoirulibad",
     },
     bride: {
-      fullName: "Afita Budya Ningrum",
+      fullName: "Afita Budya Ningrum, S.Kep., Ns.",
       nickname: "Afita",
       roleLabel: "Mempelai Wanita",
-      // TODO: ganti sebelum rilis — sesuaikan urutan anak dan nama kedua orang tua mempelai wanita
       childOrder: "Putri dari",
-      parentsText: "Bapak Drs. Budi Santoso & Ibu Endang Lestari",
+      parentsText: "Bapak Budi Doyo & Ibu Karning",
       origin: "Kabupaten Bojonegoro",
       // TODO: ganti sebelum rilis — ganti dengan foto mempelai wanita di public/images/
       photo: "/images/bride-portrait.svg",
-      photoAlt: "Potret Afita Budya Ningrum",
+      photoAlt: "Potret Afita Budya Ningrum, S.Kep., Ns.",
       // TODO: ganti sebelum rilis — opsional, kosongkan jika tidak ingin ditampilkan
       instagramHandle: "@afitabudya",
       instagramUrl: "https://instagram.com/afitabudya",
@@ -253,12 +251,12 @@ export const WEDDING_CONFIG: WeddingConfig = {
         id: "akad",
         title: "Akad Nikah",
         subtitle: "Prosesi Ijab Kabul",
-        // TODO: ganti sebelum rilis — sesuaikan tanggal, jam, lokasi, dan tautan Google Maps Akad Nikah
-        dateLabel: "Minggu, 20 Juni 2027",
+        // TODO: ganti sebelum rilis — sesuaikan jam, lokasi, dan tautan Google Maps Akad Nikah
+        dateLabel: "Rabu, 24 Maret 2027",
         timeLabel: "08.00 – 10.00",
         timezoneLabel: "WIB",
-        startIso: "2027-06-20T08:00:00+07:00",
-        endIso: "2027-06-20T10:00:00+07:00",
+        startIso: "2027-03-24T08:00:00+07:00",
+        endIso: "2027-03-24T10:00:00+07:00",
         venueName: "Kediaman Mempelai Wanita",
         address:
           "Jl. Panglima Sudirman No. 48, Kec. Bojonegoro, Kabupaten Bojonegoro, Jawa Timur 62111",
@@ -269,12 +267,12 @@ export const WEDDING_CONFIG: WeddingConfig = {
         id: "resepsi",
         title: "Resepsi Pernikahan",
         subtitle: "Ramah Tamah & Doa Restu",
-        // TODO: ganti sebelum rilis — sesuaikan tanggal, jam, lokasi, dan tautan Google Maps Resepsi
-        dateLabel: "Minggu, 20 Juni 2027",
+        // TODO: ganti sebelum rilis — sesuaikan jam, lokasi, dan tautan Google Maps Resepsi
+        dateLabel: "Rabu, 24 Maret 2027",
         timeLabel: "11.00 – 14.00",
         timezoneLabel: "WIB",
-        startIso: "2027-06-20T11:00:00+07:00",
-        endIso: "2027-06-20T14:00:00+07:00",
+        startIso: "2027-03-24T11:00:00+07:00",
+        endIso: "2027-03-24T14:00:00+07:00",
         venueName: "Gedung Serbaguna Bojonegoro",
         address:
           "Jl. Veteran No. 12, Sukorejo, Kec. Bojonegoro, Kabupaten Bojonegoro, Jawa Timur 62115",
@@ -472,7 +470,7 @@ Dengan memohon rahmat dan ridho Tuhan Yang Maha Esa, perkenankan kami mengundang
 
 *M. Khoirul Ibad, S.Kom.*
 &
-*Afita Budya Ningrum*
+*Afita Budya Ningrum, S.Kep., Ns.*
 
 Informasi lengkap rangkaian acara, peta lokasi, serta konfirmasi kehadiran dapat diakses melalui tautan berikut:
 {link}

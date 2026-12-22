@@ -1,6 +1,6 @@
 # Website Undangan Pernikahan — Ibad & Afita
 
-Website undangan pernikahan digital untuk **M. Khoirul Ibad, S.Kom.** & **Afita Budya Ningrum** (Kabupaten Bojonegoro), dibangun dengan Next.js 16 (App Router), TypeScript strict, Tailwind CSS v4, `motion/react`, `lucide-react`, dan `zod`.
+Website undangan pernikahan digital untuk **M. Khoirul Ibad, S.Kom.** & **Afita Budya Ningrum, S.Kep., Ns.** (Kabupaten Bojonegoro), dibangun dengan Next.js 16 (App Router), TypeScript strict, Tailwind CSS v4, `motion/react`, `lucide-react`, dan `zod`.
 
 Dilengkapi **Dashboard Admin (`/admin`)** terhubung ke **Supabase** (tanpa dependency tambahan) sehingga nama mempelai, orang tua, tanggal, lokasi acara, link Maps, kutipan, kisah cinta, rekening kado, serta RSVP dan link tamu dapat diubah langsung dari browser dan langsung aktif saat live di Vercel.
 

@@ -236,6 +236,8 @@ export function AdminClient({ baseSiteUrl }: AdminClientProps) {
           setAuthStatus("unconfigured");
         } else if (data.authenticated) {
           setAuthStatus("authenticated");
+          void loadSettings();
+          void loadRsvps();
         } else {
           setAuthStatus("unauthenticated");
         }
@@ -244,18 +246,11 @@ export function AdminClient({ baseSiteUrl }: AdminClientProps) {
       }
     }
 
-    checkSession();
+    void checkSession();
     return () => {
       active = false;
     };
-  }, []);
-
-  useEffect(() => {
-    if (authStatus === "authenticated") {
-      void loadSettings();
-      void loadRsvps();
-    }
-  }, [authStatus, loadSettings, loadRsvps]);
+  }, [loadSettings, loadRsvps]);
 
   async function handlePinSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -289,6 +284,8 @@ export function AdminClient({ baseSiteUrl }: AdminClientProps) {
 
       setPin("");
       setAuthStatus("authenticated");
+      void loadSettings();
+      void loadRsvps();
     } catch {
       setPinError("Gagal menghubungi server autentikasi.");
     } finally {

@@ -20,7 +20,7 @@ const INITIAL_MOCK_ENTRIES: RsvpEntry[] = [
     guests: 2,
     message:
       "Selamat menempuh hidup baru Ibad & Afita. Semoga menjadi keluarga yang hangat, rukun, dan penuh keberkahan di Bojonegoro.",
-    createdAt: "2027-06-05T09:15:00.000Z",
+    createdAt: "2027-03-15T09:15:00.000Z",
   },
   {
     id: "mock-2",
@@ -29,7 +29,7 @@ const INITIAL_MOCK_ENTRIES: RsvpEntry[] = [
     guests: 1,
     message:
       "Turut berbahagia untuk Mbak Afita dan Mas Ibad! InsyaAllah hadir di acara resepsi, semoga lancar sampai hari H.",
-    createdAt: "2027-06-04T14:30:00.000Z",
+    createdAt: "2027-03-14T14:30:00.000Z",
   },
   {
     id: "mock-3",
@@ -38,7 +38,7 @@ const INITIAL_MOCK_ENTRIES: RsvpEntry[] = [
     guests: 2,
     message:
       "Selamat ya Mas Ibad & Mbak Afita! Sedang menyesuaikan jadwal dinas di luar kota, semoga bisa menyempatkan hadir.",
-    createdAt: "2027-06-03T11:20:00.000Z",
+    createdAt: "2027-03-13T11:20:00.000Z",
   },
   {
     id: "mock-4",
@@ -47,7 +47,7 @@ const INITIAL_MOCK_ENTRIES: RsvpEntry[] = [
     guests: 0,
     message:
       "Mohon maaf belum bisa hadir langsung karena masih di luar pulau. Doa terbaik selalu menyertai langkah kalian berdua.",
-    createdAt: "2027-06-02T16:45:00.000Z",
+    createdAt: "2027-03-12T16:45:00.000Z",
   },
 ];
 
