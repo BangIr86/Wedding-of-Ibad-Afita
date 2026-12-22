@@ -47,13 +47,16 @@ GENERATOR_PIN=123456
 1. Buka `http://localhost:3000/admin` (atau `https://wedding.khoirulibad.web.id/admin` di produksi).
 2. Masuk dengan `ADMIN_PIN` (otomatis fallback ke `GENERATOR_PIN` jika `ADMIN_PIN` tidak diisi).
 3. Menu yang tersedia:
-   - **Mempelai & Umum**: ubah judul situs, monogram, kota, data lengkap mempelai pria & wanita, nama orang tua, foto, kutipan pembuka, audio, dan footer.
+   - **Mempelai & Umum**: ubah judul situs, monogram, kota, data lengkap mempelai pria & wanita, nama orang tua, foto, kutipan pembuka, musik latar, dan footer.
+   - **Foto & Musik**: unggah langsung musik latar (MP3/M4A/OGG/WAV maks. 20 MB dengan preview audio), foto cover, foto hero, foto mempelai, serta unggah banyak foto galeri sekaligus (atur urutan, caption, ganti, atau hapus).
    - **Tanggal & Acara**: ubah tanggal countdown (otomatis memformat hari/tanggal Indonesia), jadwal & alamat Akad/Resepsi, serta link Google Maps.
    - **Kisah Cinta**: tambah, edit, atau hapus momen pada timeline.
-   - **Amplop & Kado**: tambah/edit/hapus rekening bank, atur QRIS, dan ubah alamat pengiriman kado fisik.
+   - **Amplop & Kado**: tambah/edit/hapus rekening bank, unggah gambar QRIS, dan ubah alamat pengiriman kado fisik.
    - **RSVP**: lihat statistik kehadiran, cari/filter ucapan, dan hapus ucapan yang tidak diinginkan.
    - **Link Tamu**: buat link personal `?to=Nama+Tamu` & kirim langsung lewat WhatsApp.
 4. Klik **Simpan Perubahan** — halaman undangan (`/`) dan gambar pratinjau WhatsApp (`/opengraph-image`) akan langsung diperbarui.
+   - Di produksi (Vercel), upload file langsung dikirim ke **Supabase Storage** (`wedding-media`) melalui *Signed Upload URL* sehingga file musik besar (hingga 20 MB) tidak terkena batas 4,5 MB Vercel Function.
+   - Di lokal tanpa Supabase, upload otomatis tersimpan sementara ke `public/uploads/`.
 
 ---
 

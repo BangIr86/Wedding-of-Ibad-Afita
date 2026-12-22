@@ -94,6 +94,14 @@ export function mergeWeddingConfig(
         ? override.story.items
         : base.story.items,
     },
+    gallery: {
+      ...base.gallery,
+      heading: override.gallery?.heading ?? base.gallery.heading,
+      intro: override.gallery?.intro ?? base.gallery.intro,
+      photos: Array.isArray(override.gallery?.photos)
+        ? override.gallery.photos
+        : base.gallery.photos,
+    },
     gift: {
       ...base.gift,
       heading: override.gift?.heading ?? base.gift.heading,
@@ -180,6 +188,11 @@ export function extractEditableSettings(
       heading: config.story.heading,
       intro: config.story.intro,
       items: config.story.items.map((item) => ({ ...item })),
+    },
+    gallery: {
+      heading: config.gallery.heading,
+      intro: config.gallery.intro,
+      photos: config.gallery.photos.map((photo) => ({ ...photo })),
     },
     gift: {
       heading: config.gift.heading,

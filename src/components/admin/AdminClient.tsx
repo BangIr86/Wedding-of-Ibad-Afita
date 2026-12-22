@@ -10,6 +10,7 @@ import {
   ExternalLink,
   Gift,
   Heart,
+  Images,
   KeyRound,
   Link2,
   Loader2,
@@ -33,9 +34,12 @@ import {
   type RsvpEntry,
 } from "@/lib/validation";
 import { GeneratorClient } from "@/components/generator/GeneratorClient";
+import { MediaGalleryTab } from "@/components/admin/MediaGalleryTab";
+import { MediaUploadField } from "@/components/admin/MediaUploadField";
 
 type AdminTab =
   | "couple"
+  | "media"
   | "events"
   | "story"
   | "gift"
@@ -442,12 +446,14 @@ export function AdminClient({ baseSiteUrl }: AdminClientProps) {
 
   const isSettingsTab =
     activeTab === "couple" ||
+    activeTab === "media" ||
     activeTab === "events" ||
     activeTab === "story" ||
     activeTab === "gift";
 
   const tabs: Array<{ id: AdminTab; label: string; icon: typeof Heart }> = [
     { id: "couple", label: "Mempelai & Umum", icon: Heart },
+    { id: "media", label: "Foto & Musik", icon: Images },
     { id: "events", label: "Tanggal & Acara", icon: CalendarClock },
     { id: "story", label: "Kisah Cinta", icon: BookHeart },
     { id: "gift", label: "Amplop & Kado", icon: Gift },
@@ -798,33 +804,31 @@ export function AdminClient({ baseSiteUrl }: AdminClientProps) {
                       />
                     </div>
                     <div>
-                      <label className={LABEL_CLASS}>Path / URL Musik Latar</label>
-                      <input
-                        type="text"
+                      <MediaUploadField
+                        label="Musik Latar (MP3 / M4A)"
+                        kind="audio"
+                        folder="audio"
                         value={settings.site.audioSrc}
-                        onChange={(e) =>
+                        onChange={(url) =>
                           updateSettings((prev) => ({
                             ...prev,
-                            site: { ...prev.site, audioSrc: e.target.value },
+                            site: { ...prev.site, audioSrc: url },
                           }))
                         }
-                        placeholder="/audio/music.mp3"
-                        className={INPUT_CLASS}
                       />
                     </div>
                     <div>
-                      <label className={LABEL_CLASS}>Path / URL Foto Cover</label>
-                      <input
-                        type="text"
+                      <MediaUploadField
+                        label="Foto Cover / Sampul"
+                        kind="image"
+                        folder="cover"
                         value={settings.cover.imageSrc}
-                        onChange={(e) =>
+                        onChange={(url) =>
                           updateSettings((prev) => ({
                             ...prev,
-                            cover: { ...prev.cover, imageSrc: e.target.value },
+                            cover: { ...prev.cover, imageSrc: url },
                           }))
                         }
-                        placeholder="/images/cover-editorial.svg atau https://..."
-                        className={INPUT_CLASS}
                       />
                     </div>
                   </div>
@@ -944,26 +948,24 @@ export function AdminClient({ baseSiteUrl }: AdminClientProps) {
                         />
                       </div>
 
-                      <div>
-                        <label className={LABEL_CLASS}>Path / URL Foto</label>
-                        <input
-                          type="text"
-                          value={settings.couple.groom.photo}
-                          onChange={(e) =>
-                            updateSettings((prev) => ({
-                              ...prev,
-                              couple: {
-                                ...prev.couple,
-                                groom: {
-                                  ...prev.couple.groom,
-                                  photo: e.target.value,
-                                },
+                      <MediaUploadField
+                        label="Foto Mempelai Pria"
+                        kind="image"
+                        folder="couple"
+                        value={settings.couple.groom.photo}
+                        onChange={(url) =>
+                          updateSettings((prev) => ({
+                            ...prev,
+                            couple: {
+                              ...prev.couple,
+                              groom: {
+                                ...prev.couple.groom,
+                                photo: url,
                               },
-                            }))
-                          }
-                          className={INPUT_CLASS}
-                        />
-                      </div>
+                            },
+                          }))
+                        }
+                      />
 
                       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
@@ -1124,26 +1126,24 @@ export function AdminClient({ baseSiteUrl }: AdminClientProps) {
                         />
                       </div>
 
-                      <div>
-                        <label className={LABEL_CLASS}>Path / URL Foto</label>
-                        <input
-                          type="text"
-                          value={settings.couple.bride.photo}
-                          onChange={(e) =>
-                            updateSettings((prev) => ({
-                              ...prev,
-                              couple: {
-                                ...prev.couple,
-                                bride: {
-                                  ...prev.couple.bride,
-                                  photo: e.target.value,
-                                },
+                      <MediaUploadField
+                        label="Foto Mempelai Wanita"
+                        kind="image"
+                        folder="couple"
+                        value={settings.couple.bride.photo}
+                        onChange={(url) =>
+                          updateSettings((prev) => ({
+                            ...prev,
+                            couple: {
+                              ...prev.couple,
+                              bride: {
+                                ...prev.couple.bride,
+                                photo: url,
                               },
-                            }))
-                          }
-                          className={INPUT_CLASS}
-                        />
-                      </div>
+                            },
+                          }))
+                        }
+                      />
 
                       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
@@ -1215,17 +1215,17 @@ export function AdminClient({ baseSiteUrl }: AdminClientProps) {
                       />
                     </div>
                     <div>
-                      <label className={LABEL_CLASS}>Path / URL Foto Hero</label>
-                      <input
-                        type="text"
+                      <MediaUploadField
+                        label="Foto Utama (Hero)"
+                        kind="image"
+                        folder="hero"
                         value={settings.hero.imageSrc}
-                        onChange={(e) =>
+                        onChange={(url) =>
                           updateSettings((prev) => ({
                             ...prev,
-                            hero: { ...prev.hero, imageSrc: e.target.value },
+                            hero: { ...prev.hero, imageSrc: url },
                           }))
                         }
-                        className={INPUT_CLASS}
                       />
                     </div>
                     <div>
@@ -1301,6 +1301,14 @@ export function AdminClient({ baseSiteUrl }: AdminClientProps) {
                   </div>
                 </section>
               </div>
+            )}
+
+            {/* TAB 1B: FOTO & MUSIK */}
+            {activeTab === "media" && settings && (
+              <MediaGalleryTab
+                settings={settings}
+                updateSettings={updateSettings}
+              />
             )}
 
             {/* TAB 2: TANGGAL & ACARA */}
@@ -1996,26 +2004,24 @@ export function AdminClient({ baseSiteUrl }: AdminClientProps) {
                           className={INPUT_CLASS}
                         />
                       </div>
-                      <div>
-                        <label className={LABEL_CLASS}>Path / URL Gambar QRIS</label>
-                        <input
-                          type="text"
-                          value={settings.gift.qris.imageSrc}
-                          onChange={(e) =>
-                            updateSettings((prev) => ({
-                              ...prev,
-                              gift: {
-                                ...prev.gift,
-                                qris: {
-                                  ...prev.gift.qris,
-                                  imageSrc: e.target.value,
-                                },
+                      <MediaUploadField
+                        label="Gambar QRIS"
+                        kind="image"
+                        folder="qris"
+                        value={settings.gift.qris.imageSrc}
+                        onChange={(url) =>
+                          updateSettings((prev) => ({
+                            ...prev,
+                            gift: {
+                              ...prev.gift,
+                              qris: {
+                                ...prev.gift.qris,
+                                imageSrc: url,
                               },
-                            }))
-                          }
-                          className={INPUT_CLASS}
-                        />
-                      </div>
+                            },
+                          }))
+                        }
+                      />
                       <div>
                         <label className={LABEL_CLASS}>Catatan QRIS</label>
                         <textarea

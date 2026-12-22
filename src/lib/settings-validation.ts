@@ -7,7 +7,7 @@ const cleanString = (max: number, min = 0) =>
     .transform((v) => sanitizePlainText(v, max))
     .pipe(z.string().min(min).max(max));
 
-const safeUrlOrPath = (max = 500) =>
+const safeUrlOrPath = (max = 800) =>
   z
     .string()
     .transform((v) => v.trim().slice(0, max))
@@ -27,7 +27,7 @@ const couplePersonSchema = z.object({
   childOrder: cleanString(80, 1),
   parentsText: cleanString(200, 1),
   origin: cleanString(120, 1),
-  photo: safeUrlOrPath(500),
+  photo: safeUrlOrPath(800),
   photoAlt: cleanString(160, 0),
   instagramHandle: cleanString(60, 0).optional().default(""),
   instagramUrl: safeUrlOrPath(300).optional().default(""),
@@ -55,6 +55,15 @@ const loveStoryItemSchema = z.object({
   description: cleanString(600, 1),
 });
 
+const galleryPhotoSchema = z.object({
+  id: cleanString(60, 1),
+  src: safeUrlOrPath(800).refine((v) => v.length > 0, "URL foto wajib diisi."),
+  alt: cleanString(160, 0),
+  caption: cleanString(200, 0),
+  width: z.coerce.number().int().min(100).max(6000).default(900),
+  height: z.coerce.number().int().min(100).max(6000).default(1200),
+});
+
 const bankAccountSchema = z.object({
   id: cleanString(60, 1),
   bankName: cleanString(80, 1),
@@ -69,7 +78,7 @@ export const editableWeddingSettingsSchema = z.object({
     title: cleanString(140, 1),
     description: cleanString(400, 1),
     city: cleanString(120, 1),
-    audioSrc: safeUrlOrPath(500),
+    audioSrc: safeUrlOrPath(800),
   }),
   date: z.object({
     primaryIso: cleanString(40, 10),
@@ -83,12 +92,12 @@ export const editableWeddingSettingsSchema = z.object({
     guestPrefix: cleanString(120, 1),
     openButtonLabel: cleanString(60, 1),
     note: cleanString(240, 0),
-    imageSrc: safeUrlOrPath(500),
+    imageSrc: safeUrlOrPath(800),
   }),
   hero: z.object({
     eyebrow: cleanString(80, 1),
     summary: cleanString(400, 1),
-    imageSrc: safeUrlOrPath(500),
+    imageSrc: safeUrlOrPath(800),
     caption: cleanString(160, 0),
   }),
   quote: z.object({
@@ -111,6 +120,13 @@ export const editableWeddingSettingsSchema = z.object({
     intro: cleanString(400, 1),
     items: z.array(loveStoryItemSchema).max(12),
   }),
+  gallery: z
+    .object({
+      heading: cleanString(100, 1),
+      intro: cleanString(400, 1),
+      photos: z.array(galleryPhotoSchema).max(24),
+    })
+    .optional(),
   gift: z.object({
     heading: cleanString(100, 1),
     description: cleanString(400, 1),
@@ -118,7 +134,7 @@ export const editableWeddingSettingsSchema = z.object({
     qris: z.object({
       label: cleanString(80, 1),
       merchantName: cleanString(120, 1),
-      imageSrc: safeUrlOrPath(500),
+      imageSrc: safeUrlOrPath(800),
       note: cleanString(240, 0),
     }),
     physicalAddress: z.object({

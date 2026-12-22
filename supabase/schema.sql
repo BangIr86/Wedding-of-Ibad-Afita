@@ -1,5 +1,5 @@
 -- ============================================================================
--- Supabase Schema — Website Undangan Pernikahan (Admin Settings + RSVP)
+-- Supabase Schema — Website Undangan Pernikahan (Admin Settings + RSVP + Storage)
 -- Jalankan SQL ini di Supabase Dashboard -> SQL Editor -> New Query -> Run
 -- ============================================================================
 
@@ -10,7 +10,7 @@ create table if not exists public.wedding_settings (
   updated_at timestamptz not null default now()
 );
 
--- 2. Tabel RSVP & Buku Tamu (opsional otomatis aktif saat SUPABASE_URL terisi)
+-- 2. Tabel RSVP & Buku Tamu (otomatis aktif saat SUPABASE_URL terisi)
 create table if not exists public.rsvp_entries (
   id uuid primary key default gen_random_uuid(),
   name text not null check (char_length(name) between 2 and 80),
@@ -24,8 +24,7 @@ create index if not exists rsvp_entries_created_at_idx
   on public.rsvp_entries (created_at desc);
 
 -- Aktifkan Row Level Security (RLS)
--- Akses tulis/baca dilakukan aman dari server Next.js via SUPABASE_SERVICE_ROLE_KEY,
--- sehingga publik tidak bisa menulis langsung ke tabel tanpa validasi server.
+-- Akses baca/tulis tabel dilakukan aman dari server Next.js via SUPABASE_SERVICE_ROLE_KEY.
 alter table public.wedding_settings enable row level security;
 alter table public.rsvp_entries enable row level security;
 
@@ -33,3 +32,17 @@ alter table public.rsvp_entries enable row level security;
 insert into public.wedding_settings (id, data)
 values ('default', '{}'::jsonb)
 on conflict (id) do nothing;
+
+-- 3. Bucket Storage publik untuk upload foto (cover, hero, mempelai, galeri, QRIS) & musik
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('wedding-media', 'wedding-media', true, 20971520)
+on conflict (id) do update
+  set public = true,
+      file_size_limit = 20971520;
+
+-- Izinkan publik membaca (menampilkan/memutar) file di bucket wedding-media
+-- Upload tetap aman karena hanya lewat Signed Upload URL dari /api/admin/upload
+drop policy if exists "Public read wedding-media" on storage.objects;
+create policy "Public read wedding-media"
+  on storage.objects for select
+  using (bucket_id = 'wedding-media');
