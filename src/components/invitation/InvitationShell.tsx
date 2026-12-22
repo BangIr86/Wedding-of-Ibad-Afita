@@ -78,25 +78,32 @@ export function InvitationShell({
     return () => observer.disconnect();
   }, [isOpened, config.navigation]);
 
-  const startAudioSafely = useCallback(async () => {
+  const startAudioSafely = useCallback(() => {
     const audio = audioRef.current;
     if (!audio || audioUnavailable) return;
 
-    try {
-      audio.volume = 0.5;
-      await audio.play();
+    audio.volume = 0.5;
+    const playPromise = audio.play();
+    if (playPromise !== undefined) {
+      playPromise
+        .then(() => {
+          setIsPlaying(true);
+        })
+        .catch(() => {
+          setIsPlaying(false);
+        });
+    } else {
       setIsPlaying(true);
-    } catch {
-      setIsPlaying(false);
     }
   }, [audioUnavailable]);
 
   const handleOpenInvitation = useCallback(() => {
+    // Mulai audio sinkron di dalam event klik user sebelum re-render/animasi cover
+    startAudioSafely();
     setIsOpened(true);
-    void startAudioSafely();
   }, [startAudioSafely]);
 
-  const handleToggleAudio = useCallback(async () => {
+  const handleToggleAudio = useCallback(() => {
     const audio = audioRef.current;
     if (!audio || audioUnavailable) return;
 
@@ -106,7 +113,7 @@ export function InvitationShell({
       return;
     }
 
-    await startAudioSafely();
+    startAudioSafely();
   }, [audioUnavailable, isPlaying, startAudioSafely]);
 
   return (
@@ -115,7 +122,10 @@ export function InvitationShell({
         ref={audioRef}
         src={config.site.audioSrc}
         loop
-        preload="none"
+        preload="auto"
+        playsInline
+        onPlay={() => setIsPlaying(true)}
+        onPause={() => setIsPlaying(false)}
         onError={() => {
           setAudioUnavailable(true);
           setIsPlaying(false);
