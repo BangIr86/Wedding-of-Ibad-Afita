@@ -11,6 +11,8 @@ export interface CouplePerson {
   instagramUrl?: string;
 }
 
+export type InvitationSide = "bride" | "groom";
+
 export interface WeddingEventItem {
   id: "akad" | "resepsi";
   title: string;
@@ -147,7 +149,11 @@ export interface WeddingConfig {
     eyebrow: string;
     heading: string;
     intro: string;
+    defaultSide: InvitationSide;
+    showAkadForBride: boolean;
+    showAkadForGroom: boolean;
     items: WeddingEventItem[];
+    groomReception: WeddingEventItem;
   };
   story: {
     eyebrow: string;
@@ -272,6 +278,9 @@ export const WEDDING_CONFIG: WeddingConfig = {
     heading: "Waktu & Tempat",
     intro:
       "Merupakan kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir untuk memberikan doa restu.",
+    defaultSide: "bride",
+    showAkadForBride: true,
+    showAkadForGroom: true,
     items: [
       {
         id: "akad",
@@ -293,19 +302,35 @@ export const WEDDING_CONFIG: WeddingConfig = {
         id: "resepsi",
         title: "Resepsi Pernikahan",
         subtitle: "Ramah Tamah & Doa Restu",
-        // TODO: ganti sebelum rilis — sesuaikan jam, lokasi, dan tautan Google Maps Resepsi
+        // TODO: ganti sebelum rilis — sesuaikan jam, lokasi, dan tautan Google Maps Resepsi Pihak Wanita
         dateLabel: "Rabu, 24 Maret 2027",
         timeLabel: "11.00 – 14.00",
         timezoneLabel: "WIB",
         startIso: "2027-03-24T11:00:00+07:00",
         endIso: "2027-03-24T14:00:00+07:00",
-        venueName: "Gedung Serbaguna Bojonegoro",
+        venueName: "Kediaman Mempelai Wanita",
         address:
-          "Jl. Veteran No. 12, Sukorejo, Kec. Bojonegoro, Kabupaten Bojonegoro, Jawa Timur 62115",
-        mapsUrl: "https://maps.google.com/?q=Kabupaten+Bojonegoro+Jawa+Timur",
-        notes: "Tersedia area parkir luas di sisi utara gedung.",
+          "Jl. Panglima Sudirman No. 48, Kec. Bojonegoro, Kabupaten Bojonegoro, Jawa Timur 62111",
+        mapsUrl: "https://maps.google.com/?q=Alun+Alun+Bojonegoro+Jawa+Timur",
+        notes: "Tersedia area parkir luas di sekitar lokasi acara.",
       },
     ],
+    groomReception: {
+      id: "resepsi",
+      title: "Resepsi / Ngunduh Mantu",
+      subtitle: "Ramah Tamah Keluarga Mempelai Pria",
+      // TODO: ganti sebelum rilis — sesuaikan tanggal, jam, lokasi, dan tautan Google Maps Resepsi Pihak Pria
+      dateLabel: "Rabu, 24 Maret 2027",
+      timeLabel: "13.00 – 16.00",
+      timezoneLabel: "WIB",
+      startIso: "2027-03-24T13:00:00+07:00",
+      endIso: "2027-03-24T16:00:00+07:00",
+      venueName: "Kediaman Mempelai Pria",
+      address:
+        "Jl. Veteran No. 12, Sukorejo, Kec. Bojonegoro, Kabupaten Bojonegoro, Jawa Timur 62115",
+      mapsUrl: "https://maps.google.com/?q=Kabupaten+Bojonegoro+Jawa+Timur",
+      notes: "Tersedia area parkir luas di sisi utara lokasi.",
+    },
   },
 
   story: {

@@ -117,6 +117,11 @@ export function mergeWeddingConfig(
       ...base.events,
       heading: override.events?.heading ?? base.events.heading,
       intro: override.events?.intro ?? base.events.intro,
+      defaultSide: override.events?.defaultSide ?? base.events.defaultSide,
+      showAkadForBride:
+        override.events?.showAkadForBride ?? base.events.showAkadForBride,
+      showAkadForGroom:
+        override.events?.showAkadForGroom ?? base.events.showAkadForGroom,
       items:
         Array.isArray(override.events?.items) && override.events.items.length > 0
           ? override.events.items.map((item, idx) => {
@@ -128,6 +133,15 @@ export function mergeWeddingConfig(
               };
             })
           : base.events.items,
+      groomReception: override.events?.groomReception
+        ? {
+            ...base.events.groomReception,
+            ...override.events.groomReception,
+            mapsUrl:
+              override.events.groomReception.mapsUrl ||
+              base.events.groomReception.mapsUrl,
+          }
+        : base.events.groomReception,
     },
     story: {
       ...base.story,
@@ -226,10 +240,17 @@ export function extractEditableSettings(
     events: {
       heading: config.events.heading,
       intro: config.events.intro,
+      defaultSide: config.events.defaultSide,
+      showAkadForBride: config.events.showAkadForBride,
+      showAkadForGroom: config.events.showAkadForGroom,
       items: config.events.items.map((item) => ({
         ...item,
         notes: item.notes ?? "",
       })),
+      groomReception: {
+        ...config.events.groomReception,
+        notes: config.events.groomReception.notes ?? "",
+      },
     },
     story: {
       heading: config.story.heading,

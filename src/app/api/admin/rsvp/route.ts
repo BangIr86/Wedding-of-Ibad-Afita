@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAdminAuthenticated } from "@/lib/admin-auth";
+import { getAdminRole } from "@/lib/admin-auth";
 import { deleteRsvpById, listRsvps } from "@/lib/rsvp-store";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +12,8 @@ function unauthorizedResponse() {
 }
 
 export async function GET(request: NextRequest) {
-  if (!isAdminAuthenticated(request)) {
+  const role = getAdminRole(request);
+  if (!role) {
     return unauthorizedResponse();
   }
 
@@ -43,8 +44,15 @@ export async function GET(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  if (!isAdminAuthenticated(request)) {
+  const role = getAdminRole(request);
+  if (!role) {
     return unauthorizedResponse();
+  }
+  if (role !== "super") {
+    return NextResponse.json(
+      { ok: false, error: "Hanya Super Admin yang dapat menghapus ucapan RSVP." },
+      { status: 403 }
+    );
   }
 
   const id = request.nextUrl.searchParams.get("id")?.trim() ?? "";

@@ -1,6 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
-import { isAdminAuthenticated } from "@/lib/admin-auth";
+import { getAdminRole } from "@/lib/admin-auth";
 import {
   extractEditableSettings,
   getWeddingConfigWithMeta,
@@ -19,7 +19,8 @@ function unauthorizedResponse() {
 }
 
 export async function GET(request: NextRequest) {
-  if (!isAdminAuthenticated(request)) {
+  const role = getAdminRole(request);
+  if (!role) {
     return unauthorizedResponse();
   }
 
@@ -28,6 +29,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       {
         ok: true,
+        role,
         settings: extractEditableSettings(config),
         mode,
         updatedAt,
@@ -44,7 +46,8 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
-  if (!isAdminAuthenticated(request)) {
+  const role = getAdminRole(request);
+  if (!role) {
     return unauthorizedResponse();
   }
 
@@ -72,7 +75,44 @@ export async function PUT(request: NextRequest) {
   }
 
   try {
-    const { config, mode, updatedAt } = await saveWeddingSettings(parsed.data);
+    // Server-side role scoping:
+    // - super: boleh mengubah seluruh pengaturan
+    // - groom: hanya boleh mengubah Resepsi Pihak Pria (events.groomReception)
+    // - bride: hanya boleh mengubah Resepsi Pihak Wanita (events.items[1])
+    let payloadToSave = parsed.data;
+
+    if (role !== "super") {
+      const currentMeta = await getWeddingConfigWithMeta();
+      const currentSettings = extractEditableSettings(currentMeta.config);
+
+      if (role === "groom") {
+        payloadToSave = {
+          ...currentSettings,
+          events: {
+            ...currentSettings.events,
+            groomReception:
+              parsed.data.events.groomReception ??
+              currentSettings.events.groomReception,
+          },
+        };
+      } else if (role === "bride") {
+        const nextBrideReception =
+          parsed.data.events.items[1] ?? currentSettings.events.items[1];
+        const currentAkad = currentSettings.events.items[0];
+        payloadToSave = {
+          ...currentSettings,
+          events: {
+            ...currentSettings.events,
+            items:
+              currentAkad && nextBrideReception
+                ? [currentAkad, nextBrideReception]
+                : currentSettings.events.items,
+          },
+        };
+      }
+    }
+
+    const { config, mode, updatedAt } = await saveWeddingSettings(payloadToSave);
 
     revalidatePath("/");
     revalidatePath("/opengraph-image");
@@ -81,6 +121,7 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json(
       {
         ok: true,
+        role,
         settings: extractEditableSettings(config),
         mode,
         updatedAt,
@@ -103,8 +144,18 @@ export async function PUT(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  if (!isAdminAuthenticated(request)) {
+  const role = getAdminRole(request);
+  if (!role) {
     return unauthorizedResponse();
+  }
+  if (role !== "super") {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: "Hanya Super Admin yang dapat mereset seluruh pengaturan.",
+      },
+      { status: 403 }
+    );
   }
 
   try {
@@ -117,6 +168,7 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json(
       {
         ok: true,
+        role,
         settings: extractEditableSettings(config),
         mode,
         updatedAt,

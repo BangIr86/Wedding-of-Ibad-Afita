@@ -21,10 +21,12 @@ import {
   RotateCcw,
   Save,
   Search,
+  ShieldCheck,
   Trash2,
   Users,
 } from "lucide-react";
 import { WEDDING_CONFIG, type WeddingConfig } from "@/config/wedding";
+import type { AdminRole } from "@/lib/admin-auth";
 import { mergeWeddingConfig } from "@/lib/settings-store";
 import type { EditableWeddingSettings } from "@/lib/settings-validation";
 import {
@@ -34,6 +36,7 @@ import {
   type RsvpEntry,
 } from "@/lib/validation";
 import { GeneratorClient } from "@/components/generator/GeneratorClient";
+import { EventsAdminTab } from "@/components/admin/EventsAdminTab";
 import { MediaGalleryTab } from "@/components/admin/MediaGalleryTab";
 import { MediaUploadField } from "@/components/admin/MediaUploadField";
 
@@ -59,59 +62,6 @@ const TEXTAREA_CLASS =
 const LABEL_CLASS =
   "block text-xs font-medium uppercase tracking-wider text-muted";
 
-function isoToDatetimeLocal(iso: string): string {
-  if (!iso) return "";
-  const match = iso.match(/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})/);
-  return match?.[1] ?? "";
-}
-
-function datetimeLocalToWibIso(localValue: string): string {
-  if (!localValue) return "";
-  return `${localValue}:00+07:00`;
-}
-
-function formatIndonesianDateParts(iso: string): {
-  displayDay: string;
-  displayDate: string;
-  displayShort: string;
-} | null {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return null;
-
-  try {
-    const displayDay = new Intl.DateTimeFormat("id-ID", {
-      weekday: "long",
-      timeZone: "Asia/Jakarta",
-    }).format(date);
-
-    const displayDate = new Intl.DateTimeFormat("id-ID", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-      timeZone: "Asia/Jakarta",
-    }).format(date);
-
-    const parts = new Intl.DateTimeFormat("id-ID", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-      timeZone: "Asia/Jakarta",
-    }).formatToParts(date);
-
-    const day = parts.find((p) => p.type === "day")?.value ?? "01";
-    const month = parts.find((p) => p.type === "month")?.value ?? "01";
-    const year = parts.find((p) => p.type === "year")?.value ?? "2027";
-
-    return {
-      displayDay,
-      displayDate,
-      displayShort: `${day} . ${month} . ${year}`,
-    };
-  } catch {
-    return null;
-  }
-}
-
 function formatTimestamp(iso: string | null): string {
   if (!iso) return "";
   const date = new Date(iso);
@@ -133,6 +83,7 @@ export function AdminClient({ baseSiteUrl }: AdminClientProps) {
   const [authStatus, setAuthStatus] = useState<
     "checking" | "unauthenticated" | "unconfigured" | "authenticated"
   >("checking");
+  const [role, setRole] = useState<AdminRole>("super");
   const [pin, setPin] = useState("");
   const [pinError, setPinError] = useState<string | null>(null);
   const [submittingPin, setSubmittingPin] = useState(false);
@@ -233,12 +184,18 @@ export function AdminClient({ baseSiteUrl }: AdminClientProps) {
         const data = (await res.json()) as {
           configured?: boolean;
           authenticated?: boolean;
+          role?: AdminRole | null;
         };
         if (!active) return;
 
         if (data.configured === false) {
           setAuthStatus("unconfigured");
         } else if (data.authenticated) {
+          const nextRole: AdminRole = data.role ?? "super";
+          setRole(nextRole);
+          if (nextRole !== "super") {
+            setActiveTab("events");
+          }
           setAuthStatus("authenticated");
           void loadSettings();
           void loadRsvps();
@@ -272,6 +229,7 @@ export function AdminClient({ baseSiteUrl }: AdminClientProps) {
       const data = (await res.json()) as {
         ok?: boolean;
         configured?: boolean;
+        role?: AdminRole | null;
         error?: string;
       };
 
@@ -286,7 +244,10 @@ export function AdminClient({ baseSiteUrl }: AdminClientProps) {
         return;
       }
 
+      const nextRole: AdminRole = data.role ?? "super";
       setPin("");
+      setRole(nextRole);
+      setActiveTab(nextRole === "super" ? "couple" : "events");
       setAuthStatus("authenticated");
       void loadSettings();
       void loadRsvps();
@@ -300,6 +261,8 @@ export function AdminClient({ baseSiteUrl }: AdminClientProps) {
   async function handleLogout() {
     await fetch("/api/admin/auth", { method: "DELETE" });
     setAuthStatus("unauthenticated");
+    setRole("super");
+    setActiveTab("couple");
     setSettings(null);
   }
 
@@ -444,6 +407,21 @@ export function AdminClient({ baseSiteUrl }: AdminClientProps) {
     [settings]
   );
 
+  const isSuper = role === "super";
+  const roleLabel =
+    role === "super"
+      ? "Super Admin"
+      : role === "groom"
+        ? `Admin Pihak ${liveMergedConfig.couple.groom.nickname} (Pria)`
+        : `Admin Pihak ${liveMergedConfig.couple.bride.nickname} (Wanita)`;
+
+  const previewInvitationHref =
+    role === "groom"
+      ? "/?side=pria"
+      : role === "bride"
+        ? "/?side=wanita"
+        : "/";
+
   const isSettingsTab =
     activeTab === "couple" ||
     activeTab === "media" ||
@@ -451,15 +429,29 @@ export function AdminClient({ baseSiteUrl }: AdminClientProps) {
     activeTab === "story" ||
     activeTab === "gift";
 
-  const tabs: Array<{ id: AdminTab; label: string; icon: typeof Heart }> = [
-    { id: "couple", label: "Mempelai & Umum", icon: Heart },
-    { id: "media", label: "Foto & Musik", icon: Images },
-    { id: "events", label: "Tanggal & Acara", icon: CalendarClock },
-    { id: "story", label: "Kisah Cinta", icon: BookHeart },
-    { id: "gift", label: "Amplop & Kado", icon: Gift },
-    { id: "rsvp", label: `RSVP (${rsvps.length})`, icon: MessageSquareHeart },
-    { id: "generator", label: "Link Tamu", icon: Link2 },
-  ];
+  const tabs: Array<{ id: AdminTab; label: string; icon: typeof Heart }> =
+    isSuper
+      ? [
+          { id: "couple", label: "Mempelai & Umum", icon: Heart },
+          { id: "media", label: "Foto & Musik", icon: Images },
+          { id: "events", label: "Tanggal & Acara", icon: CalendarClock },
+          { id: "story", label: "Kisah Cinta", icon: BookHeart },
+          { id: "gift", label: "Amplop & Kado", icon: Gift },
+          { id: "rsvp", label: `RSVP (${rsvps.length})`, icon: MessageSquareHeart },
+          { id: "generator", label: "Link Tamu", icon: Link2 },
+        ]
+      : [
+          {
+            id: "events",
+            label:
+              role === "groom"
+                ? `Resepsi ${liveMergedConfig.couple.groom.nickname}`
+                : `Resepsi ${liveMergedConfig.couple.bride.nickname}`,
+            icon: CalendarClock,
+          },
+          { id: "generator", label: "Link Tamu", icon: Link2 },
+          { id: "rsvp", label: `RSVP (${rsvps.length})`, icon: MessageSquareHeart },
+        ];
 
   return (
     <div className="min-h-dvh w-full bg-bg text-ink overflow-x-clip">
@@ -475,11 +467,15 @@ export function AdminClient({ baseSiteUrl }: AdminClientProps) {
                 Admin Undangan
               </h1>
               {authStatus === "authenticated" && (
-                <p className="flex items-center gap-1.5 text-[11px] text-muted">
-                  <Database className="h-3 w-3 text-accent" aria-hidden="true" />
-                  <span>
+                <p className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 font-medium text-accent">
+                    <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                    {roleLabel}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Database className="h-3 w-3 text-accent" aria-hidden="true" />
                     {storageMode === "supabase"
-                      ? "Supabase Terhubung"
+                      ? "Supabase"
                       : "Mode Lokal (Mock)"}
                   </span>
                   {updatedAt && (
@@ -494,7 +490,7 @@ export function AdminClient({ baseSiteUrl }: AdminClientProps) {
 
           <div className="flex items-center gap-2">
             <Link
-              href="/"
+              href={previewInvitationHref}
               target="_blank"
               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-border bg-paper px-4 text-xs font-medium text-ink transition-colors hover:border-accent hover:text-accent"
             >
@@ -1313,370 +1309,11 @@ export function AdminClient({ baseSiteUrl }: AdminClientProps) {
 
             {/* TAB 2: TANGGAL & ACARA */}
             {activeTab === "events" && settings && (
-              <div className="space-y-6">
-                <section className="rounded-2xl border border-border bg-paper p-5 sm:p-7">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <h2 className="font-serif text-2xl text-ink">
-                        Tanggal Utama &amp; Hitung Mundur
-                      </h2>
-                      <p className="mt-1 text-xs text-muted">
-                        Menentukan timer hitung mundur, teks tanggal di cover,
-                        hero, dan Open Graph.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
-                    <div>
-                      <label className={LABEL_CLASS}>
-                        Tanggal &amp; Jam Utama (WIB)
-                      </label>
-                      <input
-                        type="datetime-local"
-                        value={isoToDatetimeLocal(settings.date.primaryIso)}
-                        onChange={(e) => {
-                          const nextIso = datetimeLocalToWibIso(e.target.value);
-                          const formatted = formatIndonesianDateParts(nextIso);
-                          updateSettings((prev) => ({
-                            ...prev,
-                            date: {
-                              ...prev.date,
-                              primaryIso: nextIso || prev.date.primaryIso,
-                              ...(formatted ?? {}),
-                            },
-                          }));
-                        }}
-                        className={INPUT_CLASS}
-                      />
-                    </div>
-                    <div>
-                      <label className={LABEL_CLASS}>Lokasi Singkat</label>
-                      <input
-                        type="text"
-                        value={settings.date.locationShort}
-                        onChange={(e) =>
-                          updateSettings((prev) => ({
-                            ...prev,
-                            date: { ...prev.date, locationShort: e.target.value },
-                          }))
-                        }
-                        className={INPUT_CLASS}
-                      />
-                    </div>
-                    <div>
-                      <label className={LABEL_CLASS}>Hari Tampil</label>
-                      <input
-                        type="text"
-                        value={settings.date.displayDay}
-                        onChange={(e) =>
-                          updateSettings((prev) => ({
-                            ...prev,
-                            date: { ...prev.date, displayDay: e.target.value },
-                          }))
-                        }
-                        className={INPUT_CLASS}
-                      />
-                    </div>
-                    <div>
-                      <label className={LABEL_CLASS}>Tanggal Tampil</label>
-                      <input
-                        type="text"
-                        value={settings.date.displayDate}
-                        onChange={(e) =>
-                          updateSettings((prev) => ({
-                            ...prev,
-                            date: { ...prev.date, displayDate: e.target.value },
-                          }))
-                        }
-                        className={INPUT_CLASS}
-                      />
-                    </div>
-                    <div>
-                      <label className={LABEL_CLASS}>Format Tanggal Singkat</label>
-                      <input
-                        type="text"
-                        value={settings.date.displayShort}
-                        onChange={(e) =>
-                          updateSettings((prev) => ({
-                            ...prev,
-                            date: { ...prev.date, displayShort: e.target.value },
-                          }))
-                        }
-                        className={INPUT_CLASS}
-                      />
-                    </div>
-                  </div>
-                </section>
-
-                {/* Akad & Resepsi Cards */}
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                  {settings.events.items.map((eventItem, idx) => (
-                    <section
-                      key={`${eventItem.id}-${idx}`}
-                      className="rounded-2xl border border-border bg-paper p-5 sm:p-7"
-                    >
-                      <h2 className="font-serif text-2xl text-ink">
-                        Acara {idx + 1}: {eventItem.title}
-                      </h2>
-
-                      <div className="mt-4 space-y-4">
-                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                          <div>
-                            <label className={LABEL_CLASS}>Nama Acara</label>
-                            <input
-                              type="text"
-                              value={eventItem.title}
-                              onChange={(e) =>
-                                updateSettings((prev) => {
-                                  const items = [...prev.events.items];
-                                  items[idx] = { ...eventItem, title: e.target.value };
-                                  return {
-                                    ...prev,
-                                    events: { ...prev.events, items },
-                                  };
-                                })
-                              }
-                              className={INPUT_CLASS}
-                            />
-                          </div>
-                          <div>
-                            <label className={LABEL_CLASS}>Subjudul</label>
-                            <input
-                              type="text"
-                              value={eventItem.subtitle}
-                              onChange={(e) =>
-                                updateSettings((prev) => {
-                                  const items = [...prev.events.items];
-                                  items[idx] = {
-                                    ...eventItem,
-                                    subtitle: e.target.value,
-                                  };
-                                  return {
-                                    ...prev,
-                                    events: { ...prev.events, items },
-                                  };
-                                })
-                              }
-                              className={INPUT_CLASS}
-                            />
-                          </div>
-                        </div>
-
-                        <div>
-                          <label className={LABEL_CLASS}>Teks Tanggal</label>
-                          <input
-                            type="text"
-                            value={eventItem.dateLabel}
-                            onChange={(e) =>
-                              updateSettings((prev) => {
-                                const items = [...prev.events.items];
-                                items[idx] = {
-                                  ...eventItem,
-                                  dateLabel: e.target.value,
-                                };
-                                return {
-                                  ...prev,
-                                  events: { ...prev.events, items },
-                                };
-                              })
-                            }
-                            className={INPUT_CLASS}
-                          />
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-4">
-                          <div>
-                            <label className={LABEL_CLASS}>Teks Jam</label>
-                            <input
-                              type="text"
-                              value={eventItem.timeLabel}
-                              onChange={(e) =>
-                                updateSettings((prev) => {
-                                  const items = [...prev.events.items];
-                                  items[idx] = {
-                                    ...eventItem,
-                                    timeLabel: e.target.value,
-                                  };
-                                  return {
-                                    ...prev,
-                                    events: { ...prev.events, items },
-                                  };
-                                })
-                              }
-                              placeholder="08.00 – 10.00"
-                              className={INPUT_CLASS}
-                            />
-                          </div>
-                          <div>
-                            <label className={LABEL_CLASS}>Zona Waktu</label>
-                            <input
-                              type="text"
-                              value={eventItem.timezoneLabel}
-                              onChange={(e) =>
-                                updateSettings((prev) => {
-                                  const items = [...prev.events.items];
-                                  items[idx] = {
-                                    ...eventItem,
-                                    timezoneLabel: e.target.value,
-                                  };
-                                  return {
-                                    ...prev,
-                                    events: { ...prev.events, items },
-                                  };
-                                })
-                              }
-                              className={INPUT_CLASS}
-                            />
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                          <div>
-                            <label className={LABEL_CLASS}>
-                              Mulai (Kalender)
-                            </label>
-                            <input
-                              type="datetime-local"
-                              value={isoToDatetimeLocal(eventItem.startIso)}
-                              onChange={(e) =>
-                                updateSettings((prev) => {
-                                  const items = [...prev.events.items];
-                                  items[idx] = {
-                                    ...eventItem,
-                                    startIso:
-                                      datetimeLocalToWibIso(e.target.value) ||
-                                      eventItem.startIso,
-                                  };
-                                  return {
-                                    ...prev,
-                                    events: { ...prev.events, items },
-                                  };
-                                })
-                              }
-                              className={INPUT_CLASS}
-                            />
-                          </div>
-                          <div>
-                            <label className={LABEL_CLASS}>
-                              Selesai (Kalender)
-                            </label>
-                            <input
-                              type="datetime-local"
-                              value={isoToDatetimeLocal(eventItem.endIso)}
-                              onChange={(e) =>
-                                updateSettings((prev) => {
-                                  const items = [...prev.events.items];
-                                  items[idx] = {
-                                    ...eventItem,
-                                    endIso:
-                                      datetimeLocalToWibIso(e.target.value) ||
-                                      eventItem.endIso,
-                                  };
-                                  return {
-                                    ...prev,
-                                    events: { ...prev.events, items },
-                                  };
-                                })
-                              }
-                              className={INPUT_CLASS}
-                            />
-                          </div>
-                        </div>
-
-                        <div>
-                          <label className={LABEL_CLASS}>Nama Tempat / Venue</label>
-                          <input
-                            type="text"
-                            value={eventItem.venueName}
-                            onChange={(e) =>
-                              updateSettings((prev) => {
-                                const items = [...prev.events.items];
-                                items[idx] = {
-                                  ...eventItem,
-                                  venueName: e.target.value,
-                                };
-                                return {
-                                  ...prev,
-                                  events: { ...prev.events, items },
-                                };
-                              })
-                            }
-                            className={INPUT_CLASS}
-                          />
-                        </div>
-
-                        <div>
-                          <label className={LABEL_CLASS}>Alamat Lengkap</label>
-                          <textarea
-                            rows={2}
-                            value={eventItem.address}
-                            onChange={(e) =>
-                              updateSettings((prev) => {
-                                const items = [...prev.events.items];
-                                items[idx] = {
-                                  ...eventItem,
-                                  address: e.target.value,
-                                };
-                                return {
-                                  ...prev,
-                                  events: { ...prev.events, items },
-                                };
-                              })
-                            }
-                            className={TEXTAREA_CLASS}
-                          />
-                        </div>
-
-                        <div>
-                          <label className={LABEL_CLASS}>Link Google Maps</label>
-                          <input
-                            type="url"
-                            value={eventItem.mapsUrl}
-                            onChange={(e) =>
-                              updateSettings((prev) => {
-                                const items = [...prev.events.items];
-                                items[idx] = {
-                                  ...eventItem,
-                                  mapsUrl: e.target.value,
-                                };
-                                return {
-                                  ...prev,
-                                  events: { ...prev.events, items },
-                                };
-                              })
-                            }
-                            placeholder="https://maps.google.com/..."
-                            className={INPUT_CLASS}
-                          />
-                        </div>
-
-                        <div>
-                          <label className={LABEL_CLASS}>Catatan Tambahan</label>
-                          <input
-                            type="text"
-                            value={eventItem.notes ?? ""}
-                            onChange={(e) =>
-                              updateSettings((prev) => {
-                                const items = [...prev.events.items];
-                                items[idx] = {
-                                  ...eventItem,
-                                  notes: e.target.value,
-                                };
-                                return {
-                                  ...prev,
-                                  events: { ...prev.events, items },
-                                };
-                              })
-                            }
-                            className={INPUT_CLASS}
-                          />
-                        </div>
-                      </div>
-                    </section>
-                  ))}
-                </div>
-              </div>
+              <EventsAdminTab
+                role={role}
+                settings={settings}
+                updateSettings={updateSettings}
+              />
             )}
 
             {/* TAB 3: KISAH CINTA */}
@@ -2117,37 +1754,38 @@ export function AdminClient({ baseSiteUrl }: AdminClientProps) {
             {isSettingsTab && settings && (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-paper p-4 sm:px-6">
                 <div>
-                  {confirmReset ? (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs text-red-700">
-                        Kembalikan semua ke data bawaan?
-                      </span>
+                  {isSuper &&
+                    (confirmReset ? (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs text-red-700">
+                          Kembalikan semua ke data bawaan?
+                        </span>
+                        <button
+                          type="button"
+                          onClick={handleResetDefault}
+                          disabled={resetting}
+                          className="min-h-[38px] cursor-pointer rounded-full bg-red-600 px-3.5 text-xs font-medium text-white hover:bg-red-700"
+                        >
+                          {resetting ? "Mereset..." : "Ya, Reset"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmReset(false)}
+                          className="min-h-[38px] cursor-pointer rounded-full border border-border px-3.5 text-xs text-muted hover:text-ink"
+                        >
+                          Batal
+                        </button>
+                      </div>
+                    ) : (
                       <button
                         type="button"
-                        onClick={handleResetDefault}
-                        disabled={resetting}
-                        className="min-h-[38px] cursor-pointer rounded-full bg-red-600 px-3.5 text-xs font-medium text-white hover:bg-red-700"
+                        onClick={() => setConfirmReset(true)}
+                        className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border border-border bg-bg px-4 text-xs font-medium text-muted transition-colors hover:border-red-300 hover:text-red-700"
                       >
-                        {resetting ? "Mereset..." : "Ya, Reset"}
+                        <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Reset ke Default</span>
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmReset(false)}
-                        className="min-h-[38px] cursor-pointer rounded-full border border-border px-3.5 text-xs text-muted hover:text-ink"
-                      >
-                        Batal
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setConfirmReset(true)}
-                      className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border border-border bg-bg px-4 text-xs font-medium text-muted transition-colors hover:border-red-300 hover:text-red-700"
-                    >
-                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Reset ke Default</span>
-                    </button>
-                  )}
+                    ))}
                 </div>
 
                 <button
@@ -2296,19 +1934,21 @@ export function AdminClient({ baseSiteUrl }: AdminClientProps) {
                           </p>
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => void handleDeleteRsvp(entry.id)}
-                          disabled={deletingId === entry.id}
-                          className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-border bg-bg px-3.5 text-xs font-medium text-muted transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
-                        >
-                          {deletingId === entry.id ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          ) : (
-                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          )}
-                          <span>Hapus</span>
-                        </button>
+                        {isSuper && (
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteRsvp(entry.id)}
+                            disabled={deletingId === entry.id}
+                            className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-border bg-bg px-3.5 text-xs font-medium text-muted transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
+                          >
+                            {deletingId === entry.id ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            )}
+                            <span>Hapus</span>
+                          </button>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -2321,6 +1961,13 @@ export function AdminClient({ baseSiteUrl }: AdminClientProps) {
               <GeneratorClient
                 baseSiteUrl={baseSiteUrl}
                 config={liveMergedConfig}
+                lockedSide={
+                  role === "groom"
+                    ? "groom"
+                    : role === "bride"
+                      ? "bride"
+                      : undefined
+                }
                 embedded
               />
             )}

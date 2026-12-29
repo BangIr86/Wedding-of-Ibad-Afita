@@ -9,8 +9,12 @@ import {
   ExternalLink,
   MapPin,
 } from "lucide-react";
-import type { WeddingConfig } from "@/config/wedding";
+import type { InvitationSide, WeddingConfig } from "@/config/wedding";
 import { buildGoogleCalendarUrl, downloadEventIcs } from "@/lib/calendar";
+import {
+  getCountdownTargetIsoForSide,
+  getVisibleEventsForSide,
+} from "@/lib/invitation-side";
 
 interface TimeLeft {
   days: number;
@@ -39,17 +43,28 @@ function pad(value: number): string {
   return String(value).padStart(2, "0");
 }
 
-export function EventCountdownSection({ config }: { config: WeddingConfig }) {
+export function EventCountdownSection({
+  config,
+  invitationSide,
+}: {
+  config: WeddingConfig;
+  invitationSide: InvitationSide;
+}) {
   const [timeLeft, setTimeLeft] = useState<TimeLeft | null>(null);
+  const visibleEvents = getVisibleEventsForSide(config, invitationSide);
+  const countdownTargetIso = getCountdownTargetIsoForSide(
+    config,
+    invitationSide
+  );
 
   useEffect(() => {
     const update = () => {
-      setTimeLeft(calculateTimeLeft(config.date.primaryIso));
+      setTimeLeft(calculateTimeLeft(countdownTargetIso));
     };
     update();
     const timer = window.setInterval(update, 1000);
     return () => window.clearInterval(timer);
-  }, [config.date.primaryIso]);
+  }, [countdownTargetIso]);
 
   const units = [
     { label: "Hari", value: timeLeft ? String(timeLeft.days) : "--" },
@@ -99,10 +114,16 @@ export function EventCountdownSection({ config }: { config: WeddingConfig }) {
           )}
         </div>
 
-        <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2 lg:gap-8">
-          {config.events.items.map((event, index) => (
+        <div
+          className={`mt-12 grid grid-cols-1 gap-6 lg:gap-8 ${
+            visibleEvents.length === 1
+              ? "mx-auto max-w-xl"
+              : "md:grid-cols-2"
+          }`}
+        >
+          {visibleEvents.map((event, index) => (
             <motion.article
-              key={`${event.id}-${index}`}
+              key={`${event.id}-${invitationSide}-${index}`}
               initial={{ opacity: 0, y: 18 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.2 }}

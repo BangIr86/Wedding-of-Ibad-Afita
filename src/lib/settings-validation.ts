@@ -137,7 +137,11 @@ export const editableWeddingSettingsSchema = z.object({
   events: z.object({
     heading: cleanString(100, 1),
     intro: cleanString(400, 1),
+    defaultSide: z.enum(["bride", "groom"]).optional().default("bride"),
+    showAkadForBride: z.boolean().optional().default(true),
+    showAkadForGroom: z.boolean().optional().default(true),
     items: z.array(weddingEventSchema).min(1).max(4),
+    groomReception: weddingEventSchema.optional(),
   }),
   story: z.object({
     heading: cleanString(100, 1),

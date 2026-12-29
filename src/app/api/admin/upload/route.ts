@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { isAdminAuthenticated } from "@/lib/admin-auth";
+import { getAdminRole } from "@/lib/admin-auth";
 import {
   getSupabaseAuthHeaders,
   getSupabaseConfig,
@@ -124,10 +124,17 @@ async function ensureSupabaseBucket(supabase: {
 }
 
 export async function POST(request: NextRequest) {
-  if (!isAdminAuthenticated(request)) {
+  const role = getAdminRole(request);
+  if (!role) {
     return NextResponse.json(
       { ok: false, error: "Sesi admin tidak valid. Silakan masuk ulang." },
       { status: 401 }
+    );
+  }
+  if (role !== "super") {
+    return NextResponse.json(
+      { ok: false, error: "Hanya Super Admin yang dapat mengunggah media." },
+      { status: 403 }
     );
   }
 

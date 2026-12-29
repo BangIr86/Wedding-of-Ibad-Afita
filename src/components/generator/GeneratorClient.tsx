@@ -9,18 +9,29 @@ import {
   ExternalLink,
   KeyRound,
   Loader2,
+  Lock,
   LogOut,
   MessageCircle,
   RotateCcw,
   Settings,
   Users,
 } from "lucide-react";
-import { WEDDING_CONFIG, type WeddingConfig } from "@/config/wedding";
+import {
+  WEDDING_CONFIG,
+  type InvitationSide,
+  type WeddingConfig,
+} from "@/config/wedding";
+import type { AdminRole } from "@/lib/admin-auth";
+import {
+  getReceptionForSide,
+  getSideQueryValue,
+} from "@/lib/invitation-side";
 
 interface GeneratorClientProps {
   baseSiteUrl: string;
   config?: WeddingConfig;
   embedded?: boolean;
+  lockedSide?: InvitationSide;
 }
 
 interface GeneratedGuest {
@@ -80,15 +91,20 @@ export function GeneratorClient({
   baseSiteUrl,
   config = WEDDING_CONFIG,
   embedded = false,
+  lockedSide,
 }: GeneratorClientProps) {
   const [authStatus, setAuthStatus] = useState<
     "checking" | "unauthenticated" | "unconfigured" | "authenticated"
   >(embedded ? "authenticated" : "checking");
+  const [sessionRole, setSessionRole] = useState<AdminRole>("super");
   const [pin, setPin] = useState("");
   const [pinError, setPinError] = useState<string | null>(null);
   const [submittingPin, setSubmittingPin] = useState(false);
 
   const [siteOrigin, setSiteOrigin] = useState(baseSiteUrl);
+  const [selectedSide, setSelectedSide] = useState<InvitationSide>(
+    lockedSide ?? config.events.defaultSide
+  );
   const [guestInput, setGuestInput] = useState(
     "Budi Santoso\nRina Wulandari & Keluarga\nDimas Pratama"
   );
@@ -110,12 +126,14 @@ export function GeneratorClient({
         const data = (await res.json()) as {
           configured?: boolean;
           authenticated?: boolean;
+          role?: AdminRole | null;
         };
         if (!active) return;
 
         if (data.configured === false) {
           setAuthStatus("unconfigured");
         } else if (data.authenticated) {
+          setSessionRole(data.role ?? "super");
           setAuthStatus("authenticated");
         } else {
           setAuthStatus("unauthenticated");
@@ -147,6 +165,7 @@ export function GeneratorClient({
       const data = (await res.json()) as {
         ok?: boolean;
         configured?: boolean;
+        role?: AdminRole | null;
         error?: string;
       };
 
@@ -162,6 +181,7 @@ export function GeneratorClient({
       }
 
       setPin("");
+      setSessionRole(data.role ?? "super");
       setAuthStatus("authenticated");
     } catch {
       setPinError("Gagal terhubung ke server autentikasi.");
@@ -180,6 +200,16 @@ export function GeneratorClient({
     return cleaned || baseSiteUrl;
   }, [siteOrigin, baseSiteUrl]);
 
+  const effectiveLockedSide: InvitationSide | null =
+    lockedSide ??
+    (sessionRole === "groom"
+      ? "groom"
+      : sessionRole === "bride"
+        ? "bride"
+        : null);
+
+  const activeSide: InvitationSide = effectiveLockedSide ?? selectedSide;
+
   const generatedGuests = useMemo<GeneratedGuest[]>(() => {
     const lines = guestInput
       .split(/\r?\n/)
@@ -187,6 +217,7 @@ export function GeneratorClient({
       .filter((line) => line.length > 0);
 
     const cleanGreeting = greeting.trim();
+    const sideParam = getSideQueryValue(activeSide);
 
     return lines.map((rawName, index) => {
       const displayTarget = cleanGreeting
@@ -194,7 +225,7 @@ export function GeneratorClient({
         : rawName;
 
       const encodedName = encodeURIComponent(rawName).replace(/%20/g, "+");
-      const url = `${normalizedBaseUrl}/?to=${encodedName}`;
+      const url = `${normalizedBaseUrl}/?to=${encodedName}&side=${sideParam}`;
 
       const whatsappMessage = template
         .replace(/\{sapaan_lengkap\}/g, displayTarget)
@@ -213,7 +244,9 @@ export function GeneratorClient({
         whatsappUrl,
       };
     });
-  }, [guestInput, greeting, normalizedBaseUrl, template]);
+  }, [guestInput, greeting, normalizedBaseUrl, activeSide, template]);
+
+  const activeReception = getReceptionForSide(config, activeSide);
 
   async function handleCopy(key: string, text: string) {
     const ok = await copyText(text);
@@ -234,6 +267,55 @@ export function GeneratorClient({
           <p className="mt-1 text-xs leading-relaxed text-muted">
             Tulis satu nama per baris untuk membuat banyak tautan sekaligus.
           </p>
+        </div>
+
+        <div>
+          <span className="block text-xs font-medium uppercase tracking-wider text-muted">
+            Pihak Pengundang (Lokasi Resepsi)
+          </span>
+          {effectiveLockedSide ? (
+            <div className="mt-1.5 flex items-center gap-2 rounded-xl border border-accent/35 bg-accent-soft px-3.5 py-2.5 text-xs font-medium text-accent">
+              <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>
+                {effectiveLockedSide === "groom"
+                  ? `Terkunci otomatis: Pihak ${config.couple.groom.nickname} (Pria · ?side=pria)`
+                  : `Terkunci otomatis: Pihak ${config.couple.bride.nickname} (Wanita · ?side=wanita)`}
+              </span>
+            </div>
+          ) : (
+            <div className="mt-1.5 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setSelectedSide("bride")}
+                className={`min-h-[44px] cursor-pointer rounded-xl border px-3 text-xs font-medium transition-colors ${
+                  activeSide === "bride"
+                    ? "border-accent bg-accent text-bg"
+                    : "border-border bg-bg text-ink hover:border-accent/60"
+                }`}
+              >
+                Pihak {config.couple.bride.nickname} (Wanita)
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedSide("groom")}
+                className={`min-h-[44px] cursor-pointer rounded-xl border px-3 text-xs font-medium transition-colors ${
+                  activeSide === "groom"
+                    ? "border-accent bg-accent text-bg"
+                    : "border-border bg-bg text-ink hover:border-accent/60"
+                }`}
+              >
+                Pihak {config.couple.groom.nickname} (Pria)
+              </button>
+            </div>
+          )}
+          {activeReception && (
+            <p className="mt-2 rounded-xl border border-border bg-bg px-3 py-2 text-[11px] leading-relaxed text-muted">
+              Resepsi yang tampil:{" "}
+              <strong className="text-ink">{activeReception.venueName}</strong> (
+              {activeReception.dateLabel}, {activeReception.timeLabel}{" "}
+              {activeReception.timezoneLabel})
+            </p>
+          )}
         </div>
 
         <div>

@@ -3,9 +3,9 @@ import { z } from "zod";
 import {
   attachAdminSessionCookie,
   clearAdminSessionCookies,
-  getConfiguredAdminPin,
-  isAdminAuthenticated,
-  safePinCompare,
+  getAdminRole,
+  hasAnyConfiguredPin,
+  resolvePinRole,
 } from "@/lib/admin-auth";
 
 export const dynamic = "force-dynamic";
@@ -15,31 +15,32 @@ const pinSchema = z.object({
 });
 
 export async function GET(request: NextRequest) {
-  const configuredPin = getConfiguredAdminPin();
-  if (!configuredPin) {
+  if (!hasAnyConfiguredPin()) {
     return NextResponse.json(
       {
         ok: true,
         configured: false,
         authenticated: false,
+        role: null,
       },
       { status: 200, headers: { "Cache-Control": "no-store" } }
     );
   }
 
+  const role = getAdminRole(request);
   return NextResponse.json(
     {
       ok: true,
       configured: true,
-      authenticated: isAdminAuthenticated(request),
+      authenticated: role !== null,
+      role,
     },
     { status: 200, headers: { "Cache-Control": "no-store" } }
   );
 }
 
 export async function POST(request: NextRequest) {
-  const configuredPin = getConfiguredAdminPin();
-  if (!configuredPin) {
+  if (!hasAnyConfiguredPin()) {
     return NextResponse.json(
       {
         ok: false,
@@ -69,7 +70,8 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if (!safePinCompare(parsed.data.pin, configuredPin)) {
+  const role = resolvePinRole(parsed.data.pin);
+  if (!role) {
     return NextResponse.json(
       { ok: false, error: "PIN tidak sesuai. Silakan periksa kembali." },
       { status: 401 }
@@ -77,16 +79,16 @@ export async function POST(request: NextRequest) {
   }
 
   const response = NextResponse.json(
-    { ok: true, configured: true, authenticated: true },
+    { ok: true, configured: true, authenticated: true, role },
     { status: 200 }
   );
-  attachAdminSessionCookie(response, configuredPin);
+  attachAdminSessionCookie(response, role);
   return response;
 }
 
 export async function DELETE() {
   const response = NextResponse.json(
-    { ok: true, authenticated: false },
+    { ok: true, authenticated: false, role: null },
     { status: 200 }
   );
   clearAdminSessionCookies(response);

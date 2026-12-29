@@ -42,10 +42,13 @@ GENERATOR_PIN=123456
 
 ---
 
-## 3. Menggunakan Panel Admin (`/admin`)
+## 3. Menggunakan Panel Admin (`/admin`) & 3 Level PIN
 
 1. Buka `http://localhost:3000/admin` (atau `https://wedding.khoirulibad.web.id/admin` di produksi).
-2. Masuk dengan `ADMIN_PIN` (otomatis fallback ke `GENERATOR_PIN` jika `ADMIN_PIN` tidak diisi).
+2. Sistem mendukung **3 kode PIN terpisah** di `.env.local` & Vercel Environment Variables (pastikan ketiganya berbeda):
+   - **`ADMIN_PIN` (Super Admin)**: akses penuh ke seluruh tab (mempelai, foto/musik, filter & crop, kedua lokasi resepsi, kisah cinta, amplop/kado, hapus RSVP, dan generator link kedua pihak).
+   - **`ADMIN_GROOM_PIN` (Admin Pihak Pria — Ibad)**: hanya mengedit **Resepsi Pihak Pria**, membuat link tamu terkunci otomatis ke `?side=pria`, dan melihat daftar RSVP.
+   - **`ADMIN_BRIDE_PIN` (Admin Pihak Wanita — Afita)**: hanya mengedit **Resepsi Pihak Wanita**, membuat link tamu terkunci otomatis ke `?side=wanita`, dan melihat daftar RSVP.
 3. Menu yang tersedia:
    - **Mempelai & Umum**: ubah judul situs, monogram, kota, data lengkap mempelai pria & wanita, nama orang tua, foto, kutipan pembuka, musik latar, dan footer.
    - **Foto & Musik**: unggah langsung musik latar (MP3/M4A/OGG/WAV maks. 20 MB dengan preview audio), foto cover, foto hero, foto mempelai, serta unggah banyak foto galeri sekaligus (atur urutan, caption, ganti, atau hapus).

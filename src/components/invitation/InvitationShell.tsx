@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MotionConfig } from "motion/react";
-import type { WeddingConfig } from "@/config/wedding";
+import type { InvitationSide, WeddingConfig } from "@/config/wedding";
 import { CoverSection } from "@/components/invitation/CoverSection";
 import { Navigation } from "@/components/invitation/Navigation";
 import { HeroQuoteSection } from "@/components/invitation/HeroQuoteSection";
@@ -17,12 +17,14 @@ import { FooterSection } from "@/components/invitation/FooterSection";
 interface InvitationShellProps {
   config: WeddingConfig;
   guestName: string;
+  invitationSide: InvitationSide;
   hasCustomGuestName: boolean;
 }
 
 export function InvitationShell({
   config,
   guestName,
+  invitationSide,
   hasCustomGuestName,
 }: InvitationShellProps) {
   const [isOpened, setIsOpened] = useState(false);
@@ -155,7 +157,10 @@ export function InvitationShell({
         <main>
           <HeroQuoteSection config={config} guestName={guestName} />
           <CoupleSection config={config} />
-          <EventCountdownSection config={config} />
+          <EventCountdownSection
+            config={config}
+            invitationSide={invitationSide}
+          />
           <LoveStorySection config={config} />
           <GallerySection config={config} />
           <RsvpSection
