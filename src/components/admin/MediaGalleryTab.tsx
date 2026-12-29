@@ -218,7 +218,7 @@ export function MediaGalleryTab({
                 cover: { ...prev.cover, imageSrc: url },
               }))
             }
-            helperText="Tampil full-screen di sisi kiri desktop & potret bundar di cover HP."
+            helperText="Tampil full-screen sebagai background di HP & sisi kiri desktop."
           />
 
           <MediaUploadField
@@ -232,7 +232,7 @@ export function MediaGalleryTab({
                 hero: { ...prev.hero, imageSrc: url },
               }))
             }
-            helperText="Tampil di bagian pembuka setelah cover dibuka."
+            helperText="Tampil sebagai background penuh di HP & bingkai besar di desktop."
           />
 
           <MediaUploadField

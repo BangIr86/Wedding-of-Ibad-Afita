@@ -73,11 +73,31 @@ export function CoverSection({
               </div>
             </div>
 
-            {/* Right Panel (Desktop) / Full Column (Mobile): Warm Ivory Paper */}
-            <div className="relative flex min-h-dvh flex-col justify-between bg-bg px-6 py-8 sm:px-10 sm:py-12 lg:px-16 lg:py-14">
-              <div className="flex items-center justify-between border-b border-border pb-4 text-[11px] uppercase tracking-[0.24em] text-muted">
+            {/* Right Panel (Desktop) / Full-bleed Photo Background (Mobile) */}
+            <div className="relative flex min-h-dvh flex-col justify-between overflow-hidden bg-ink px-6 py-8 sm:px-10 sm:py-12 md:bg-bg lg:px-16 lg:py-14">
+              {/* Mobile Full-bleed Cover Background (< 768px) */}
+              <div aria-hidden="true" className="absolute inset-0 z-0 md:hidden">
+                <Image
+                  src={config.cover.imageSrc}
+                  alt={config.cover.imageAlt}
+                  fill
+                  priority
+                  sizes="100vw"
+                  style={imageStyle}
+                  className="object-cover object-center"
+                />
+                {vignetteStyle && (
+                  <div
+                    style={vignetteStyle}
+                    className="pointer-events-none absolute inset-0"
+                  />
+                )}
+                <div className="absolute inset-0 bg-gradient-to-b from-ink/45 via-ink/20 to-ink/85" />
+              </div>
+
+              <div className="relative z-10 flex items-center justify-between border-b border-paper/25 pb-4 text-[11px] uppercase tracking-[0.24em] text-paper/85 md:border-border md:text-muted">
                 <span>{config.cover.eyebrow}</span>
-                <span className="font-serif text-sm tracking-[0.18em] text-ink">
+                <span className="font-serif text-sm tracking-[0.18em] text-paper md:text-ink">
                   {config.site.monogram}
                 </span>
               </div>
@@ -86,50 +106,33 @@ export function CoverSection({
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-                className="my-auto flex flex-col items-center py-8 text-center md:items-start md:text-left"
+                className="relative z-10 mt-auto flex flex-col items-center pt-16 pb-6 text-center md:my-auto md:items-start md:py-8 md:text-left"
               >
-                <div className="relative mb-7 h-44 w-36 overflow-hidden rounded-t-full border border-border bg-surface md:hidden">
-                  <Image
-                    src={config.cover.imageSrc}
-                    alt={config.cover.imageAlt}
-                    fill
-                    priority
-                    sizes="144px"
-                    style={imageStyle}
-                    className="object-cover"
-                  />
-                  {vignetteStyle && (
-                    <div
-                      aria-hidden="true"
-                      style={vignetteStyle}
-                      className="pointer-events-none absolute inset-0"
-                    />
-                  )}
-                </div>
-
-                <p className="text-xs uppercase tracking-[0.28em] text-accent">
+                <p className="text-xs uppercase tracking-[0.28em] text-paper/85 md:text-accent">
                   {config.date.displayDay}, {config.date.displayDate}
                 </p>
 
-                <h1 className="mt-4 font-serif text-5xl font-normal leading-[1.02] tracking-tight text-ink sm:text-6xl lg:text-7xl">
+                <h1 className="mt-4 font-serif text-5xl font-normal leading-[1.02] tracking-tight text-paper sm:text-6xl md:text-ink lg:text-7xl">
                   {config.couple.groom.nickname}{" "}
-                  <span className="font-light italic text-accent">&amp;</span>{" "}
+                  <span className="font-light italic text-paper/85 md:text-accent">
+                    &amp;
+                  </span>{" "}
                   {config.couple.bride.nickname}
                 </h1>
 
-                <p className="mt-3 text-sm text-muted sm:text-base">
+                <p className="mt-3 text-sm text-paper/85 sm:text-base md:text-muted">
                   {config.date.locationShort}
                 </p>
 
-                <div className="mt-8 w-full max-w-md border-y border-border py-5 md:mt-10">
-                  <p className="text-xs uppercase tracking-[0.18em] text-muted">
+                <div className="mt-7 w-full max-w-md border-y border-paper/25 py-5 md:mt-10 md:border-border">
+                  <p className="text-xs uppercase tracking-[0.18em] text-paper/80 md:text-muted">
                     {config.cover.guestPrefix}
                   </p>
-                  <p className="mt-2 break-words font-serif text-2xl font-medium text-ink sm:text-3xl">
+                  <p className="mt-2 break-words font-serif text-2xl font-medium text-paper sm:text-3xl md:text-ink">
                     {guestName}
                   </p>
                   {config.cover.note && (
-                    <p className="mt-2 text-xs leading-relaxed text-muted">
+                    <p className="mt-2 text-xs leading-relaxed text-paper/75 md:text-muted">
                       {config.cover.note}
                     </p>
                   )}
@@ -138,7 +141,7 @@ export function CoverSection({
                 <button
                   type="button"
                   onClick={onOpen}
-                  className="group mt-8 inline-flex min-h-[48px] w-full max-w-xs cursor-pointer items-center justify-center gap-3 rounded-full bg-accent px-8 py-3.5 text-sm font-medium tracking-wide text-bg transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:w-auto"
+                  className="group mt-7 inline-flex min-h-[48px] w-full max-w-xs cursor-pointer items-center justify-center gap-3 rounded-full bg-paper px-8 py-3.5 text-sm font-medium tracking-wide text-ink transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper sm:w-auto md:mt-8 md:bg-accent md:text-bg md:hover:bg-accent-hover md:focus-visible:outline-accent"
                 >
                   <MailOpen className="h-4 w-4" aria-hidden="true" />
                   <span>{config.cover.openButtonLabel}</span>
@@ -149,7 +152,7 @@ export function CoverSection({
                 </button>
               </motion.div>
 
-              <div className="flex items-center justify-between border-t border-border pt-4 text-[11px] uppercase tracking-[0.16em] text-muted">
+              <div className="relative z-10 flex items-center justify-between border-t border-paper/25 pt-4 text-[11px] uppercase tracking-[0.16em] text-paper/80 md:border-border md:text-muted">
                 <span>{config.site.coupleShortName}</span>
                 <span>{config.date.displayShort}</span>
               </div>
