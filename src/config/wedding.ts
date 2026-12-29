@@ -73,6 +73,29 @@ export interface NavigationItem {
   label: string;
 }
 
+export type PhotoFilterPreset =
+  | "none"
+  | "warm-editorial"
+  | "soft-film"
+  | "sage-matte"
+  | "vintage-sepia"
+  | "classic-bw"
+  | "custom";
+
+export interface PhotoFilterConfig {
+  preset: PhotoFilterPreset;
+  brightness: number;
+  contrast: number;
+  saturate: number;
+  sepia: number;
+  grayscale: number;
+  vignette: number;
+  applyToCover: boolean;
+  applyToHero: boolean;
+  applyToCouple: boolean;
+  applyToGallery: boolean;
+}
+
 export interface WeddingConfig {
   site: {
     defaultUrl: string;
@@ -136,6 +159,7 @@ export interface WeddingConfig {
     intro: string;
     photos: GalleryPhoto[];
   };
+  photoFilter: PhotoFilterConfig;
   rsvp: {
     eyebrow: string;
     heading: string;
@@ -391,6 +415,20 @@ export const WEDDING_CONFIG: WeddingConfig = {
         height: 1200,
       },
     ],
+  },
+
+  photoFilter: {
+    preset: "none",
+    brightness: 100,
+    contrast: 100,
+    saturate: 100,
+    sepia: 0,
+    grayscale: 0,
+    vignette: 0,
+    applyToCover: true,
+    applyToHero: true,
+    applyToCouple: true,
+    applyToGallery: true,
   },
 
   rsvp: {

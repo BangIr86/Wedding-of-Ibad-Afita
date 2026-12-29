@@ -17,6 +17,7 @@ import {
   MediaUploadField,
   uploadMediaFile,
 } from "@/components/admin/MediaUploadField";
+import { PhotoFilterPanel } from "@/components/admin/PhotoFilterPanel";
 
 interface MediaGalleryTabProps {
   settings: EditableWeddingSettings;
@@ -238,6 +239,12 @@ export function MediaGalleryTab({
           />
         </div>
       </section>
+
+      {/* Filter & Tone Foto */}
+      <PhotoFilterPanel
+        settings={settings}
+        updateSettings={updateSettings}
+      />
 
       {/* Galeri Foto */}
       <section className="space-y-5 rounded-2xl border border-border bg-paper p-5 sm:p-7">

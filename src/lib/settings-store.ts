@@ -145,6 +145,10 @@ export function mergeWeddingConfig(
         ? override.gallery.photos
         : base.gallery.photos,
     },
+    photoFilter: {
+      ...base.photoFilter,
+      ...(override.photoFilter ?? {}),
+    },
     gift: {
       ...base.gift,
       heading: override.gift?.heading ?? base.gift.heading,
@@ -237,6 +241,7 @@ export function extractEditableSettings(
       intro: config.gallery.intro,
       photos: config.gallery.photos.map((photo) => ({ ...photo })),
     },
+    photoFilter: { ...config.photoFilter },
     gift: {
       heading: config.gift.heading,
       description: config.gift.description,

@@ -28,6 +28,11 @@ create index if not exists rsvp_entries_created_at_idx
 alter table public.wedding_settings enable row level security;
 alter table public.rsvp_entries enable row level security;
 
+-- Pastikan role service_role memiliki hak akses penuh pada schema & tabel
+grant usage on schema public to service_role;
+grant select, insert, update, delete on table public.wedding_settings to service_role;
+grant select, insert, update, delete on table public.rsvp_entries to service_role;
+
 -- Masukkan baris default awal jika belum ada
 insert into public.wedding_settings (id, data)
 values ('default', '{}'::jsonb)

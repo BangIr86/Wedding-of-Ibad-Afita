@@ -1,11 +1,26 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import Image from "next/image";
 import { motion } from "motion/react";
 import { Instagram, MapPin } from "lucide-react";
 import type { CouplePerson, WeddingConfig } from "@/config/wedding";
+import {
+  getPhotoImageStyle,
+  getPhotoVignetteStyle,
+} from "@/lib/photo-filter";
 
-function PersonCard({ person, delay }: { person: CouplePerson; delay: number }) {
+function PersonCard({
+  person,
+  delay,
+  imageStyle,
+  vignetteStyle,
+}: {
+  person: CouplePerson;
+  delay: number;
+  imageStyle?: CSSProperties;
+  vignetteStyle?: CSSProperties;
+}) {
   return (
     <motion.article
       initial={{ opacity: 0, y: 18 }}
@@ -20,8 +35,16 @@ function PersonCard({ person, delay }: { person: CouplePerson; delay: number }) 
           alt={person.photoAlt || person.fullName}
           fill
           sizes="(min-width: 768px) 280px, 260px"
+          style={imageStyle}
           className="object-cover"
         />
+        {vignetteStyle && (
+          <div
+            aria-hidden="true"
+            style={vignetteStyle}
+            className="pointer-events-none absolute inset-0"
+          />
+        )}
       </div>
 
       <p className="mt-6 text-xs uppercase tracking-[0.24em] text-accent">
@@ -62,6 +85,15 @@ function PersonCard({ person, delay }: { person: CouplePerson; delay: number }) 
 }
 
 export function CoupleSection({ config }: { config: WeddingConfig }) {
+  const imageStyle = getPhotoImageStyle(
+    config.photoFilter,
+    config.photoFilter.applyToCouple
+  );
+  const vignetteStyle = getPhotoVignetteStyle(
+    config.photoFilter,
+    config.photoFilter.applyToCouple
+  );
+
   return (
     <section id="mempelai" className="scroll-mt-20 py-16 sm:py-24 lg:py-28">
       <div className="mx-auto w-full max-w-6xl px-5 sm:px-8 lg:px-12">
@@ -78,7 +110,12 @@ export function CoupleSection({ config }: { config: WeddingConfig }) {
         </div>
 
         <div className="relative mt-12 grid grid-cols-1 gap-8 md:mt-16 md:grid-cols-2 md:gap-12 lg:gap-16">
-          <PersonCard person={config.couple.groom} delay={0} />
+          <PersonCard
+            person={config.couple.groom}
+            delay={0}
+            imageStyle={imageStyle}
+            vignetteStyle={vignetteStyle}
+          />
 
           <div
             className="flex items-center justify-center gap-4 md:hidden"
@@ -96,7 +133,12 @@ export function CoupleSection({ config }: { config: WeddingConfig }) {
             &amp;
           </div>
 
-          <PersonCard person={config.couple.bride} delay={0.08} />
+          <PersonCard
+            person={config.couple.bride}
+            delay={0.08}
+            imageStyle={imageStyle}
+            vignetteStyle={vignetteStyle}
+          />
         </div>
       </div>
     </section>

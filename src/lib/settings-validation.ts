@@ -71,6 +71,28 @@ const bankAccountSchema = z.object({
   accountHolder: cleanString(120, 1),
 });
 
+const photoFilterSchema = z.object({
+  preset: z.enum([
+    "none",
+    "warm-editorial",
+    "soft-film",
+    "sage-matte",
+    "vintage-sepia",
+    "classic-bw",
+    "custom",
+  ]),
+  brightness: z.coerce.number().min(70).max(130).default(100),
+  contrast: z.coerce.number().min(70).max(130).default(100),
+  saturate: z.coerce.number().min(0).max(150).default(100),
+  sepia: z.coerce.number().min(0).max(100).default(0),
+  grayscale: z.coerce.number().min(0).max(100).default(0),
+  vignette: z.coerce.number().min(0).max(60).default(0),
+  applyToCover: z.boolean().default(true),
+  applyToHero: z.boolean().default(true),
+  applyToCouple: z.boolean().default(true),
+  applyToGallery: z.boolean().default(true),
+});
+
 export const editableWeddingSettingsSchema = z.object({
   site: z.object({
     monogram: cleanString(20, 1),
@@ -127,6 +149,7 @@ export const editableWeddingSettingsSchema = z.object({
       photos: z.array(galleryPhotoSchema).max(24),
     })
     .optional(),
+  photoFilter: photoFilterSchema.optional(),
   gift: z.object({
     heading: cleanString(100, 1),
     description: cleanString(400, 1),

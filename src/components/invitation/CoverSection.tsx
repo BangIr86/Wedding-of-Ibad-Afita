@@ -4,6 +4,10 @@ import Image from "next/image";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowDownRight, MailOpen } from "lucide-react";
 import type { WeddingConfig } from "@/config/wedding";
+import {
+  getPhotoImageStyle,
+  getPhotoVignetteStyle,
+} from "@/lib/photo-filter";
 
 interface CoverSectionProps {
   config: WeddingConfig;
@@ -18,6 +22,15 @@ export function CoverSection({
   isOpen,
   onOpen,
 }: CoverSectionProps) {
+  const imageStyle = getPhotoImageStyle(
+    config.photoFilter,
+    config.photoFilter.applyToCover
+  );
+  const vignetteStyle = getPhotoVignetteStyle(
+    config.photoFilter,
+    config.photoFilter.applyToCover
+  );
+
   return (
     <AnimatePresence>
       {!isOpen && (
@@ -43,8 +56,16 @@ export function CoverSection({
                 fill
                 priority
                 sizes="(min-width: 768px) 50vw, 100vw"
+                style={imageStyle}
                 className="object-cover object-center"
               />
+              {vignetteStyle && (
+                <div
+                  aria-hidden="true"
+                  style={vignetteStyle}
+                  className="pointer-events-none absolute inset-0"
+                />
+              )}
               <div className="absolute inset-0 bg-gradient-to-t from-ink/35 via-transparent to-transparent" />
               <div className="absolute right-8 bottom-8 left-8 flex items-center justify-between text-xs uppercase tracking-[0.22em] text-paper/90">
                 <span>{config.date.displayShort}</span>
@@ -74,8 +95,16 @@ export function CoverSection({
                     fill
                     priority
                     sizes="144px"
+                    style={imageStyle}
                     className="object-cover"
                   />
+                  {vignetteStyle && (
+                    <div
+                      aria-hidden="true"
+                      style={vignetteStyle}
+                      className="pointer-events-none absolute inset-0"
+                    />
+                  )}
                 </div>
 
                 <p className="text-xs uppercase tracking-[0.28em] text-accent">

@@ -4,6 +4,10 @@ import Image from "next/image";
 import { motion } from "motion/react";
 import { Calendar, MapPin } from "lucide-react";
 import type { WeddingConfig } from "@/config/wedding";
+import {
+  getPhotoImageStyle,
+  getPhotoVignetteStyle,
+} from "@/lib/photo-filter";
 
 interface HeroQuoteSectionProps {
   config: WeddingConfig;
@@ -11,6 +15,15 @@ interface HeroQuoteSectionProps {
 }
 
 export function HeroQuoteSection({ config, guestName }: HeroQuoteSectionProps) {
+  const imageStyle = getPhotoImageStyle(
+    config.photoFilter,
+    config.photoFilter.applyToHero
+  );
+  const vignetteStyle = getPhotoVignetteStyle(
+    config.photoFilter,
+    config.photoFilter.applyToHero
+  );
+
   return (
     <section id="beranda" className="scroll-mt-20">
       <div className="mx-auto w-full max-w-6xl px-5 pt-10 pb-14 sm:px-8 sm:pt-14 sm:pb-20 lg:px-12 lg:pt-20 lg:pb-24">
@@ -83,8 +96,16 @@ export function HeroQuoteSection({ config, guestName }: HeroQuoteSectionProps) {
                   fill
                   priority
                   sizes="(min-width: 1024px) 58vw, (min-width: 640px) 80vw, 100vw"
+                  style={imageStyle}
                   className="object-cover"
                 />
+                {vignetteStyle && (
+                  <div
+                    aria-hidden="true"
+                    style={vignetteStyle}
+                    className="pointer-events-none absolute inset-0"
+                  />
+                )}
               </div>
               <figcaption className="mt-3 flex items-center justify-between text-xs tracking-wide text-muted">
                 <span>{config.hero.caption}</span>

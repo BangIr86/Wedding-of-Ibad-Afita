@@ -5,10 +5,22 @@ import Image from "next/image";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import type { WeddingConfig } from "@/config/wedding";
+import {
+  getPhotoImageStyle,
+  getPhotoVignetteStyle,
+} from "@/lib/photo-filter";
 
 export function GallerySection({ config }: { config: WeddingConfig }) {
   const photos = config.gallery.photos;
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const imageStyle = getPhotoImageStyle(
+    config.photoFilter,
+    config.photoFilter.applyToGallery
+  );
+  const vignetteStyle = getPhotoVignetteStyle(
+    config.photoFilter,
+    config.photoFilter.applyToGallery
+  );
 
   const closeModal = useCallback(() => setSelectedIndex(null), []);
 
@@ -84,8 +96,16 @@ export function GallerySection({ config }: { config: WeddingConfig }) {
                 fill
                 loading="lazy"
                 sizes="(min-width: 1024px) 24vw, (min-width: 768px) 32vw, 48vw"
+                style={imageStyle}
                 className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
               />
+              {vignetteStyle && (
+                <div
+                  aria-hidden="true"
+                  style={vignetteStyle}
+                  className="pointer-events-none absolute inset-0"
+                />
+              )}
               <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/60 via-ink/15 to-transparent px-3 pt-8 pb-3 text-xs text-paper opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
                 {photo.caption}
               </span>
@@ -142,8 +162,16 @@ export function GallerySection({ config }: { config: WeddingConfig }) {
                     alt={activePhoto.alt}
                     fill
                     sizes="(min-width: 768px) 512px, 92vw"
+                    style={imageStyle}
                     className="object-contain"
                   />
+                  {vignetteStyle && (
+                    <div
+                      aria-hidden="true"
+                      style={vignetteStyle}
+                      className="pointer-events-none absolute inset-0"
+                    />
+                  )}
                 </div>
 
                 <button
