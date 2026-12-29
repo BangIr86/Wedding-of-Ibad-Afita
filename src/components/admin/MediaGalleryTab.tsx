@@ -147,8 +147,10 @@ export function MediaGalleryTab({
           <h2 className="font-serif text-2xl text-ink">Musik Latar Undangan</h2>
         </div>
         <p className="mt-1 text-xs text-muted">
-          Unggah file audio MP3 / M4A / OGG / WAV (maksimal 20 MB). Disarankan
-          ukuran 1,5–3 MB agar cepat diputar di HP tamu.
+          Unggah file audio MP3 / M4A / OGG / WAV (maksimal 50 MB). Secara default
+          otomatis dikonversi menjadi <strong>MP3 128 kbps</strong> tanpa cover
+          album dan dipotong bagian hening awalnya agar langsung berputar tanpa
+          jeda di HP tamu.
         </p>
 
         <div className="mt-5">

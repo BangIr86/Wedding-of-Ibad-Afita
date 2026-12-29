@@ -2,7 +2,11 @@
 
 import { useId, useRef, useState } from "react";
 import Image from "next/image";
-import { CheckCircle2, Loader2, Music2, Upload } from "lucide-react";
+import { CheckCircle2, Loader2, Music2, Sparkles, Upload } from "lucide-react";
+import {
+  convertAudioToMp3128,
+  formatFileSize,
+} from "@/lib/audio-converter";
 
 export type UploadFolder =
   | "cover"
@@ -94,31 +98,64 @@ export function MediaUploadField({
 }: MediaUploadFieldProps) {
   const inputId = useId();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [uploading, setUploading] = useState(false);
+  const [phase, setPhase] = useState<"idle" | "converting" | "uploading">("idle");
+  const [convertPercent, setConvertPercent] = useState(0);
+  const [autoConvert128, setAutoConvert128] = useState(true);
+  const [trimSilence, setTrimSilence] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [uploadedInfo, setUploadedInfo] = useState<string | null>(null);
 
-  async function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
+  const isBusy = phase !== "idle";
 
-    setUploading(true);
+  async function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const rawFile = event.target.files?.[0];
+    event.target.value = "";
+    if (!rawFile) return;
+
     setError(null);
     setUploadedInfo(null);
+    setConvertPercent(0);
 
     try {
-      const result = await uploadMediaFile(file, kind, folder);
+      let fileToUpload = rawFile;
+      let conversionSummary = "";
+
+      if (kind === "audio" && autoConvert128) {
+        if (rawFile.size > 50 * 1024 * 1024) {
+          throw new Error("Ukuran file audio sumber maksimal 50 MB.");
+        }
+
+        setPhase("converting");
+        const converted = await convertAudioToMp3128(rawFile, {
+          kbps: 128,
+          trimLeadingSilence: trimSilence,
+          onProgress: (pct) => setConvertPercent(pct),
+        });
+
+        fileToUpload = converted.file;
+        const trimNote =
+          converted.trimmedSeconds >= 0.25
+            ? `, potong hening awal ${converted.trimmedSeconds.toFixed(1)} dtk`
+            : "";
+        conversionSummary = `MP3 128 kbps (${formatFileSize(converted.originalBytes)} → ${formatFileSize(converted.convertedBytes)}${trimNote})`;
+      }
+
+      setPhase("uploading");
+      const result = await uploadMediaFile(fileToUpload, kind, folder);
       onChange(result.publicUrl);
+
+      const targetLabel =
+        result.mode === "supabase" ? "Supabase Storage" : "penyimpanan lokal";
       setUploadedInfo(
-        result.mode === "supabase"
-          ? "Terunggah ke Supabase Storage — klik Simpan untuk menerapkan."
-          : "Terunggah lokal — klik Simpan untuk menerapkan."
+        conversionSummary
+          ? `Terkonversi ${conversionSummary} & terunggah ke ${targetLabel} — klik Simpan untuk menerapkan.`
+          : `Terunggah ke ${targetLabel} — klik Simpan untuk menerapkan.`
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload gagal.");
     } finally {
-      setUploading(false);
+      setPhase("idle");
+      setConvertPercent(0);
     }
   }
 
@@ -143,10 +180,15 @@ export function MediaUploadField({
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          disabled={uploading}
+          disabled={isBusy}
           className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full border border-accent/40 bg-accent-soft px-3.5 text-xs font-medium text-accent transition-colors hover:bg-accent hover:text-bg disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {uploading ? (
+          {phase === "converting" ? (
+            <>
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              <span>Konversi 128 kbps... {convertPercent}%</span>
+            </>
+          ) : phase === "uploading" ? (
             <>
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
               <span>Mengunggah...</span>
@@ -160,7 +202,7 @@ export function MediaUploadField({
         </button>
       </div>
 
-      {/* Live Preview */}
+      {/* Live Preview: Image */}
       {kind === "image" && value && (
         <div className="flex items-center gap-3 rounded-xl border border-border bg-bg p-2.5">
           <div
@@ -207,8 +249,60 @@ export function MediaUploadField({
         />
       )}
 
+      {/* Live Preview & Auto-Convert Controls: Audio */}
       {kind === "audio" && (
-        <div className="space-y-2.5 rounded-xl border border-border bg-bg p-3">
+        <div className="space-y-3 rounded-xl border border-border bg-bg p-3">
+          {/* Auto-convert 128 kbps toggles */}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={autoConvert128}
+              disabled={isBusy}
+              onClick={() => setAutoConvert128((prev) => !prev)}
+              className={`inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[11px] font-medium transition-colors ${
+                autoConvert128
+                  ? "border-accent bg-accent text-bg"
+                  : "border-border bg-paper text-muted hover:text-ink"
+              }`}
+            >
+              <Sparkles className="h-3 w-3" aria-hidden="true" />
+              <span>Auto-konversi MP3 128 kbps</span>
+            </button>
+
+            {autoConvert128 && (
+              <button
+                type="button"
+                role="switch"
+                aria-checked={trimSilence}
+                disabled={isBusy}
+                onClick={() => setTrimSilence((prev) => !prev)}
+                className={`inline-flex min-h-[34px] cursor-pointer items-center rounded-full border px-3 text-[11px] font-medium transition-colors ${
+                  trimSilence
+                    ? "border-accent/50 bg-accent-soft text-accent"
+                    : "border-border bg-paper text-muted hover:text-ink"
+                }`}
+              >
+                {trimSilence ? "✓ " : ""}Potong hening awal
+              </button>
+            )}
+          </div>
+
+          {/* Conversion progress bar */}
+          {phase === "converting" && (
+            <div className="space-y-1">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface">
+                <div
+                  className="h-full rounded-full bg-accent transition-all duration-150"
+                  style={{ width: `${convertPercent}%` }}
+                />
+              </div>
+              <p className="text-[11px] text-muted">
+                Mengonversi audio ke MP3 128 kbps langsung di browser ({convertPercent}%)...
+              </p>
+            </div>
+          )}
+
           <div className="flex items-center gap-2 text-xs text-muted">
             <Music2 className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
             <input
@@ -239,8 +333,8 @@ export function MediaUploadField({
       )}
 
       {uploadedInfo && (
-        <p className="flex items-center gap-1.5 text-xs text-accent">
-          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <p className="flex items-start gap-1.5 text-xs text-accent">
+          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{uploadedInfo}</span>
         </p>
       )}
