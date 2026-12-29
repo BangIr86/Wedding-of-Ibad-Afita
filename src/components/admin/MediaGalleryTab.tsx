@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import {
   ArrowDown,
@@ -18,6 +18,7 @@ import {
   uploadMediaFile,
 } from "@/components/admin/MediaUploadField";
 import { PhotoFilterPanel } from "@/components/admin/PhotoFilterPanel";
+import { ImageCropModal } from "@/components/admin/ImageCropModal";
 
 interface MediaGalleryTabProps {
   settings: EditableWeddingSettings;
@@ -40,6 +41,18 @@ export function MediaGalleryTab({
   const [bulkUploading, setBulkUploading] = useState(false);
   const [bulkProgress, setBulkProgress] = useState<string | null>(null);
   const [bulkError, setBulkError] = useState<string | null>(null);
+  const [singleGalleryCrop, setSingleGalleryCrop] = useState<{
+    blobUrl: string;
+    rawFile: File;
+  } | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (singleGalleryCrop) {
+        URL.revokeObjectURL(singleGalleryCrop.blobUrl);
+      }
+    };
+  }, [singleGalleryCrop]);
 
   const gallery = settings.gallery ?? {
     heading: WEDDING_CONFIG.gallery.heading,
@@ -47,21 +60,7 @@ export function MediaGalleryTab({
     photos: WEDDING_CONFIG.gallery.photos,
   };
 
-  async function handleBulkGalleryUpload(
-    event: React.ChangeEvent<HTMLInputElement>
-  ) {
-    const fileList = event.target.files;
-    event.target.value = "";
-    if (!fileList || fileList.length === 0) return;
-
-    const files = Array.from(fileList);
-    const remainingSlots = Math.max(0, 24 - gallery.photos.length);
-    if (remainingSlots === 0) {
-      setBulkError("Maksimal 24 foto galeri sudah tercapai.");
-      return;
-    }
-
-    const batch = files.slice(0, remainingSlots);
+  async function uploadGalleryBatch(batch: File[]) {
     setBulkUploading(true);
     setBulkError(null);
 
@@ -76,6 +75,7 @@ export function MediaGalleryTab({
         const res = await uploadMediaFile(file, "image", "gallery");
         const cleanCaption = file.name
           .replace(/\.[^.]+$/, "")
+          .replace(/-crop$/i, "")
           .replace(/[-_]+/g, " ")
           .trim()
           .slice(0, 80);
@@ -114,6 +114,33 @@ export function MediaGalleryTab({
       setBulkUploading(false);
       setBulkProgress(null);
     }
+  }
+
+  async function handleBulkGalleryUpload(
+    event: React.ChangeEvent<HTMLInputElement>
+  ) {
+    const fileList = event.target.files;
+    event.target.value = "";
+    if (!fileList || fileList.length === 0) return;
+
+    const files = Array.from(fileList);
+    const remainingSlots = Math.max(0, 24 - gallery.photos.length);
+    if (remainingSlots === 0) {
+      setBulkError("Maksimal 24 foto galeri sudah tercapai.");
+      return;
+    }
+
+    // Jika memilih 1 foto, buka modal crop dulu agar bisa atur framing
+    if (files.length === 1 && files[0]) {
+      const file = files[0];
+      setSingleGalleryCrop({
+        blobUrl: URL.createObjectURL(file),
+        rawFile: file,
+      });
+      return;
+    }
+
+    await uploadGalleryBatch(files.slice(0, remainingSlots));
   }
 
   function movePhoto(index: number, direction: -1 | 1) {
@@ -457,6 +484,30 @@ export function MediaGalleryTab({
           </div>
         )}
       </section>
+
+      {singleGalleryCrop && (
+        <ImageCropModal
+          sourceUrl={singleGalleryCrop.blobUrl}
+          sourceFileName={singleGalleryCrop.rawFile.name}
+          defaultAspect="3:4"
+          allowSkipCrop
+          onCancel={() => {
+            URL.revokeObjectURL(singleGalleryCrop.blobUrl);
+            setSingleGalleryCrop(null);
+          }}
+          onSkipCrop={() => {
+            const raw = singleGalleryCrop.rawFile;
+            URL.revokeObjectURL(singleGalleryCrop.blobUrl);
+            setSingleGalleryCrop(null);
+            void uploadGalleryBatch([raw]);
+          }}
+          onConfirm={(croppedFile) => {
+            URL.revokeObjectURL(singleGalleryCrop.blobUrl);
+            setSingleGalleryCrop(null);
+            void uploadGalleryBatch([croppedFile]);
+          }}
+        />
+      )}
     </div>
   );
 }

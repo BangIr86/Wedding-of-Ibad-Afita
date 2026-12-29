@@ -1,12 +1,23 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
-import { CheckCircle2, Loader2, Music2, Sparkles, Upload } from "lucide-react";
+import {
+  CheckCircle2,
+  Crop,
+  Loader2,
+  Music2,
+  Sparkles,
+  Upload,
+} from "lucide-react";
 import {
   convertAudioToMp3128,
   formatFileSize,
 } from "@/lib/audio-converter";
+import {
+  ImageCropModal,
+  type AspectPresetId,
+} from "@/components/admin/ImageCropModal";
 
 export type UploadFolder =
   | "cover"
@@ -29,6 +40,31 @@ interface MediaUploadFieldProps {
 
 const IMAGE_ACCEPT = "image/jpeg,image/png,image/webp,image/avif,image/svg+xml";
 const AUDIO_ACCEPT = "audio/mpeg,audio/mp4,audio/ogg,audio/wav,.mp3,.m4a,.ogg,.wav";
+
+export function getDefaultAspectForFolder(folder: UploadFolder): AspectPresetId {
+  switch (folder) {
+    case "hero":
+      return "6:5";
+    case "gallery":
+      return "3:4";
+    case "qris":
+      return "1:1";
+    case "cover":
+    case "couple":
+    default:
+      return "4:5";
+  }
+}
+
+function isSvgSource(fileOrUrl: File | string): boolean {
+  if (typeof fileOrUrl === "string") {
+    return /\.svg(\?|$)/i.test(fileOrUrl);
+  }
+  return (
+    fileOrUrl.type === "image/svg+xml" ||
+    fileOrUrl.name.toLowerCase().endsWith(".svg")
+  );
+}
 
 export async function uploadMediaFile(
   file: File,
@@ -86,6 +122,13 @@ export async function uploadMediaFile(
   };
 }
 
+interface PendingCropState {
+  sourceUrl: string;
+  sourceFileName: string;
+  rawFile: File | null;
+  revokeOnClose: boolean;
+}
+
 export function MediaUploadField({
   label,
   kind,
@@ -102,10 +145,50 @@ export function MediaUploadField({
   const [convertPercent, setConvertPercent] = useState(0);
   const [autoConvert128, setAutoConvert128] = useState(true);
   const [trimSilence, setTrimSilence] = useState(true);
+  const [pendingCrop, setPendingCrop] = useState<PendingCropState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [uploadedInfo, setUploadedInfo] = useState<string | null>(null);
 
   const isBusy = phase !== "idle";
+
+  const closeCropModal = () => {
+    setPendingCrop((current) => {
+      if (current?.revokeOnClose) {
+        URL.revokeObjectURL(current.sourceUrl);
+      }
+      return null;
+    });
+  };
+
+  useEffect(() => {
+    return () => {
+      if (pendingCrop?.revokeOnClose) {
+        URL.revokeObjectURL(pendingCrop.sourceUrl);
+      }
+    };
+  }, [pendingCrop]);
+
+  async function performImageUpload(file: File, wasCropped: boolean) {
+    setError(null);
+    setUploadedInfo(null);
+    setPhase("uploading");
+
+    try {
+      const result = await uploadMediaFile(file, "image", folder);
+      onChange(result.publicUrl);
+      const targetLabel =
+        result.mode === "supabase" ? "Supabase Storage" : "penyimpanan lokal";
+      setUploadedInfo(
+        wasCropped
+          ? `Foto di-crop (${formatFileSize(file.size)}) & terunggah ke ${targetLabel} — klik Simpan untuk menerapkan.`
+          : `Terunggah ke ${targetLabel} — klik Simpan untuk menerapkan.`
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Upload gagal.");
+    } finally {
+      setPhase("idle");
+    }
+  }
 
   async function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
     const rawFile = event.target.files?.[0];
@@ -116,11 +199,29 @@ export function MediaUploadField({
     setUploadedInfo(null);
     setConvertPercent(0);
 
+    // For raster images, open interactive crop modal before upload
+    if (kind === "image" && !isSvgSource(rawFile)) {
+      const blobUrl = URL.createObjectURL(rawFile);
+      setPendingCrop({
+        sourceUrl: blobUrl,
+        sourceFileName: rawFile.name,
+        rawFile,
+        revokeOnClose: true,
+      });
+      return;
+    }
+
+    if (kind === "image") {
+      await performImageUpload(rawFile, false);
+      return;
+    }
+
+    // Audio upload flow (with optional auto 128 kbps conversion)
     try {
       let fileToUpload = rawFile;
       let conversionSummary = "";
 
-      if (kind === "audio" && autoConvert128) {
+      if (autoConvert128) {
         if (rawFile.size > 50 * 1024 * 1024) {
           throw new Error("Ukuran file audio sumber maksimal 50 MB.");
         }
@@ -159,6 +260,19 @@ export function MediaUploadField({
     }
   }
 
+  function handleOpenRecrop() {
+    if (!value || isSvgSource(value)) return;
+    setError(null);
+    setPendingCrop({
+      sourceUrl: value,
+      sourceFileName: `${folder}-recrop.webp`,
+      rawFile: null,
+      revokeOnClose: false,
+    });
+  }
+
+  const canRecrop = kind === "image" && Boolean(value) && !isSvgSource(value);
+
   return (
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -177,29 +291,43 @@ export function MediaUploadField({
           className="hidden"
         />
 
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          disabled={isBusy}
-          className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full border border-accent/40 bg-accent-soft px-3.5 text-xs font-medium text-accent transition-colors hover:bg-accent hover:text-bg disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {phase === "converting" ? (
-            <>
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-              <span>Konversi 128 kbps... {convertPercent}%</span>
-            </>
-          ) : phase === "uploading" ? (
-            <>
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-              <span>Mengunggah...</span>
-            </>
-          ) : (
-            <>
-              <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{kind === "image" ? "Upload Foto" : "Upload Musik"}</span>
-            </>
+        <div className="flex items-center gap-1.5">
+          {canRecrop && (
+            <button
+              type="button"
+              onClick={handleOpenRecrop}
+              disabled={isBusy}
+              className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full border border-border bg-paper px-3 text-xs font-medium text-ink transition-colors hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <Crop className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Crop</span>
+            </button>
           )}
-        </button>
+
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isBusy}
+            className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full border border-accent/40 bg-accent-soft px-3.5 text-xs font-medium text-accent transition-colors hover:bg-accent hover:text-bg disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {phase === "converting" ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                <span>Konversi 128 kbps... {convertPercent}%</span>
+              </>
+            ) : phase === "uploading" ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                <span>Mengunggah...</span>
+              </>
+            ) : (
+              <>
+                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{kind === "image" ? "Upload Foto" : "Upload Musik"}</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
       {/* Live Preview: Image */}
@@ -252,7 +380,6 @@ export function MediaUploadField({
       {/* Live Preview & Auto-Convert Controls: Audio */}
       {kind === "audio" && (
         <div className="space-y-3 rounded-xl border border-border bg-bg p-3">
-          {/* Auto-convert 128 kbps toggles */}
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -288,7 +415,6 @@ export function MediaUploadField({
             )}
           </div>
 
-          {/* Conversion progress bar */}
           {phase === "converting" && (
             <div className="space-y-1">
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface">
@@ -343,6 +469,27 @@ export function MediaUploadField({
         <p role="alert" className="text-xs text-red-700">
           {error}
         </p>
+      )}
+
+      {pendingCrop && (
+        <ImageCropModal
+          sourceUrl={pendingCrop.sourceUrl}
+          sourceFileName={pendingCrop.sourceFileName}
+          defaultAspect={getDefaultAspectForFolder(folder)}
+          allowSkipCrop={Boolean(pendingCrop.rawFile)}
+          onCancel={closeCropModal}
+          onSkipCrop={() => {
+            const raw = pendingCrop.rawFile;
+            closeCropModal();
+            if (raw) {
+              void performImageUpload(raw, false);
+            }
+          }}
+          onConfirm={(croppedFile) => {
+            closeCropModal();
+            void performImageUpload(croppedFile, true);
+          }}
+        />
       )}
     </div>
   );
