@@ -8,7 +8,10 @@ import {
   type RsvpSummary,
   type RsvpValidated,
 } from "@/lib/validation";
-import { getSupabaseConfig } from "@/lib/settings-store";
+import {
+  getSupabaseAuthHeaders,
+  getSupabaseConfig,
+} from "@/lib/settings-store";
 
 export type RsvpStorageMode = "supabase" | "sheets" | "mock";
 
@@ -129,8 +132,7 @@ export async function listRsvps(): Promise<{
       method: "GET",
       cache: "no-store",
       headers: {
-        apikey: supabase.serviceRoleKey,
-        Authorization: `Bearer ${supabase.serviceRoleKey}`,
+        ...getSupabaseAuthHeaders(supabase.serviceRoleKey),
         Accept: "application/json",
       },
     });
@@ -218,8 +220,7 @@ export async function createRsvp(input: RsvpValidated): Promise<{
       method: "POST",
       cache: "no-store",
       headers: {
-        apikey: supabase.serviceRoleKey,
-        Authorization: `Bearer ${supabase.serviceRoleKey}`,
+        ...getSupabaseAuthHeaders(supabase.serviceRoleKey),
         "Content-Type": "application/json",
         Prefer: "return=representation",
       },
@@ -322,8 +323,7 @@ export async function deleteRsvpById(
       method: "DELETE",
       cache: "no-store",
       headers: {
-        apikey: supabase.serviceRoleKey,
-        Authorization: `Bearer ${supabase.serviceRoleKey}`,
+        ...getSupabaseAuthHeaders(supabase.serviceRoleKey),
       },
     });
 

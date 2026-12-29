@@ -11,10 +11,53 @@ const globalForSettings = globalThis as typeof globalThis & {
 };
 
 export function getSupabaseConfig(): { url: string; serviceRoleKey: string } | null {
-  const url = process.env.SUPABASE_URL?.trim().replace(/\/+$/, "");
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const url = (
+    process.env.SUPABASE_URL?.trim() ||
+    process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ||
+    ""
+  ).replace(/\/+$/, "");
+  const serviceRoleKey =
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
+    process.env.SUPABASE_SECRET_KEY?.trim() ||
+    "";
   if (!url || !serviceRoleKey) return null;
   return { url, serviceRoleKey };
+}
+
+export function isPublishableSupabaseKey(key: string): boolean {
+  if (key.startsWith("sb_publishable_")) {
+    return true;
+  }
+  const parts = key.split(".");
+  if (parts.length === 3 && parts[1]) {
+    try {
+      const payload = JSON.parse(
+        Buffer.from(parts[1], "base64url").toString("utf8")
+      ) as { role?: string };
+      return payload.role === "anon";
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+/**
+ * Builds auth headers compatible with BOTH Supabase's new opaque `sb_secret_`
+ * keys (apikey-only, never in Authorization Bearer) and legacy `service_role` JWTs.
+ */
+export function getSupabaseAuthHeaders(
+  serviceRoleKey: string
+): Record<string, string> {
+  if (serviceRoleKey.startsWith("sb_secret_")) {
+    return {
+      apikey: serviceRoleKey,
+    };
+  }
+  return {
+    apikey: serviceRoleKey,
+    Authorization: `Bearer ${serviceRoleKey}`,
+  };
 }
 
 export function isSupabaseConfigured(): boolean {
@@ -226,8 +269,7 @@ export async function getWeddingConfigWithMeta(): Promise<{
       method: "GET",
       cache: "no-store",
       headers: {
-        apikey: supabase.serviceRoleKey,
-        Authorization: `Bearer ${supabase.serviceRoleKey}`,
+        ...getSupabaseAuthHeaders(supabase.serviceRoleKey),
         Accept: "application/json",
       },
     });
@@ -292,13 +334,18 @@ export async function saveWeddingSettings(
     };
   }
 
+  if (isPublishableSupabaseKey(supabase.serviceRoleKey)) {
+    throw new Error(
+      "SUPABASE_SERVICE_ROLE_KEY masih berisi Publishable key (sb_publishable_...). Ganti dengan Secret key (sb_secret_...) atau legacy service_role key dari Supabase Dashboard -> Project Settings -> API Keys."
+    );
+  }
+
   const endpoint = `${supabase.url}/rest/v1/wedding_settings?on_conflict=id`;
   const response = await fetch(endpoint, {
     method: "POST",
     cache: "no-store",
     headers: {
-      apikey: supabase.serviceRoleKey,
-      Authorization: `Bearer ${supabase.serviceRoleKey}`,
+      ...getSupabaseAuthHeaders(supabase.serviceRoleKey),
       "Content-Type": "application/json",
       Prefer: "resolution=merge-duplicates,return=representation",
     },
@@ -346,8 +393,7 @@ export async function resetWeddingSettings(): Promise<{
     method: "POST",
     cache: "no-store",
     headers: {
-      apikey: supabase.serviceRoleKey,
-      Authorization: `Bearer ${supabase.serviceRoleKey}`,
+      ...getSupabaseAuthHeaders(supabase.serviceRoleKey),
       "Content-Type": "application/json",
       Prefer: "resolution=merge-duplicates,return=representation",
     },

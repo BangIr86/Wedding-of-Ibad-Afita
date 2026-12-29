@@ -2,7 +2,11 @@ import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
-import { getSupabaseConfig } from "@/lib/settings-store";
+import {
+  getSupabaseAuthHeaders,
+  getSupabaseConfig,
+  isPublishableSupabaseKey,
+} from "@/lib/settings-store";
 
 export const dynamic = "force-dynamic";
 
@@ -93,8 +97,7 @@ async function ensureSupabaseBucket(supabase: {
     method: "POST",
     cache: "no-store",
     headers: {
-      apikey: supabase.serviceRoleKey,
-      Authorization: `Bearer ${supabase.serviceRoleKey}`,
+      ...getSupabaseAuthHeaders(supabase.serviceRoleKey),
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
@@ -179,6 +182,17 @@ export async function POST(request: NextRequest) {
   const supabase = getSupabaseConfig();
 
   if (supabase) {
+    if (isPublishableSupabaseKey(supabase.serviceRoleKey)) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error:
+            "SUPABASE_SERVICE_ROLE_KEY masih berisi Publishable key (sb_publishable_...). Ganti dengan Secret key (sb_secret_...) atau legacy service_role key dari Supabase Dashboard -> Project Settings -> API Keys.",
+        },
+        { status: 500 }
+      );
+    }
+
     try {
       await ensureSupabaseBucket(supabase);
 
@@ -187,8 +201,7 @@ export async function POST(request: NextRequest) {
         method: "POST",
         cache: "no-store",
         headers: {
-          apikey: supabase.serviceRoleKey,
-          Authorization: `Bearer ${supabase.serviceRoleKey}`,
+          ...getSupabaseAuthHeaders(supabase.serviceRoleKey),
           "Content-Type": "application/json",
         },
         body: JSON.stringify({}),
