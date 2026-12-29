@@ -77,6 +77,8 @@ export type PhotoFilterPreset =
   | "none"
   | "warm-editorial"
   | "soft-film"
+  | "golden-hour"
+  | "royal-warm"
   | "sage-matte"
   | "vintage-sepia"
   | "classic-bw"
